@@ -4,16 +4,7 @@
   "minSupportedVersion": null,
   "updateMessage": null,
   "appStoreURL": null,
-  "announcement": "Seyir'e hoş geldiniz! Araç ekranında Seyir → Tarayıcı ile web'de arama yapabilir, sayfaları sürücü dostu biçimde okuyabilirsiniz.",
+  "announcement": "Seyir'e hoş geldiniz! Yolculuklarınızı Seyir sekmesinden başlatıp durdurabilir, geçmiş ve istatistiklerinizi buradan takip edebilirsiniz.",
   "announcementID": "welcome-1",
-  "browserEnabled": true,
-  "carPlayRecordingEnabled": true,
-  "browserQuickLinks": [
-    { "title": "Vikipedi", "url": "https://tr.m.wikipedia.org" },
-    { "title": "Hava Durumu", "url": "https://www.mgm.gov.tr" },
-    { "title": "Trafik Durumu", "url": "https://www.google.com/maps/@39.0,35.0,6z/data=!5m1!1e1" },
-    { "title": "Hacker News", "url": "https://news.ycombinator.com" },
-    { "title": "Sözlük", "url": "https://sozluk.gov.tr" }
-  ],
   "weeklyGoalKm": 150
 }

@@ -3,19 +3,6 @@ import Combine
 
 // MARK: - Model
 
-struct QuickLink: Codable, Hashable, Identifiable {
-    var title: String
-    var url: String
-
-    var id: String { "\(title)|\(url)" }
-
-    var resolvedURL: URL? {
-        guard let url = URL(string: url), let scheme = url.scheme?.lowercased(),
-              scheme == "https" || scheme == "http", url.host != nil else { return nil }
-        return url
-    }
-}
-
 /// Uzaktan yönetilen yapılandırma. Eksik alanlar varsayılanlarla tamamlanır;
 /// yeni alanlar eklendiğinde eski istemciler bozulmaz.
 struct RemoteConfig: Codable, Equatable {
@@ -26,18 +13,7 @@ struct RemoteConfig: Codable, Equatable {
     var appStoreURL: String?
     var announcement: String?
     var announcementID: String?
-    var browserEnabled: Bool
-    var carPlayRecordingEnabled: Bool
-    var browserQuickLinks: [QuickLink]
     var weeklyGoalKm: Double?
-
-    static let defaultQuickLinks: [QuickLink] = [
-        QuickLink(title: "Vikipedi", url: "https://tr.m.wikipedia.org"),
-        QuickLink(title: "Hava Durumu", url: "https://www.mgm.gov.tr"),
-        QuickLink(title: "Trafik Durumu", url: "https://www.google.com/maps/@39.0,35.0,6z/data=!5m1!1e1"),
-        QuickLink(title: "Hacker News", url: "https://news.ycombinator.com"),
-        QuickLink(title: "Sözlük", url: "https://sozluk.gov.tr")
-    ]
 
     static let fallback = RemoteConfig(
         configVersion: 1,
@@ -47,9 +23,6 @@ struct RemoteConfig: Codable, Equatable {
         appStoreURL: nil,
         announcement: nil,
         announcementID: nil,
-        browserEnabled: true,
-        carPlayRecordingEnabled: true,
-        browserQuickLinks: defaultQuickLinks,
         weeklyGoalKm: 150
     )
 
@@ -61,9 +34,6 @@ struct RemoteConfig: Codable, Equatable {
         appStoreURL: String? = nil,
         announcement: String? = nil,
         announcementID: String? = nil,
-        browserEnabled: Bool = true,
-        carPlayRecordingEnabled: Bool = true,
-        browserQuickLinks: [QuickLink] = RemoteConfig.defaultQuickLinks,
         weeklyGoalKm: Double? = nil
     ) {
         self.configVersion = configVersion
@@ -73,9 +43,6 @@ struct RemoteConfig: Codable, Equatable {
         self.appStoreURL = appStoreURL
         self.announcement = announcement
         self.announcementID = announcementID
-        self.browserEnabled = browserEnabled
-        self.carPlayRecordingEnabled = carPlayRecordingEnabled
-        self.browserQuickLinks = browserQuickLinks
         self.weeklyGoalKm = weeklyGoalKm
     }
 
@@ -88,17 +55,12 @@ struct RemoteConfig: Codable, Equatable {
         appStoreURL = try c.decodeIfPresent(String.self, forKey: .appStoreURL)
         announcement = try c.decodeIfPresent(String.self, forKey: .announcement)
         announcementID = try c.decodeIfPresent(String.self, forKey: .announcementID)
-        browserEnabled = try c.decodeIfPresent(Bool.self, forKey: .browserEnabled) ?? true
-        carPlayRecordingEnabled = try c.decodeIfPresent(Bool.self, forKey: .carPlayRecordingEnabled) ?? true
-        browserQuickLinks = try c.decodeIfPresent([QuickLink].self, forKey: .browserQuickLinks) ?? RemoteConfig.defaultQuickLinks
         weeklyGoalKm = try c.decodeIfPresent(Double.self, forKey: .weeklyGoalKm)
     }
 
     func sanitized() -> RemoteConfig {
         var copy = self
         copy.configVersion = max(0, configVersion)
-        let links = browserQuickLinks.filter { $0.resolvedURL != nil && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }
-        copy.browserQuickLinks = Array(links.prefix(8))
         if let goal = copy.weeklyGoalKm, goal <= 0 || goal > 100_000 { copy.weeklyGoalKm = nil }
         if let urlString = copy.appStoreURL, URL(string: urlString) == nil { copy.appStoreURL = nil }
         return copy

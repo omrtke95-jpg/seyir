@@ -9,7 +9,6 @@ struct SeyirApp: App {
     @StateObject private var recorder = TripRecorder.shared
     @StateObject private var config = RemoteConfigService.shared
     @StateObject private var appModel = AppModel.shared
-    @StateObject private var carPlay = CarPlaySession.shared
 
     var body: some Scene {
         WindowGroup {
@@ -18,7 +17,6 @@ struct SeyirApp: App {
                 .environmentObject(recorder)
                 .environmentObject(config)
                 .environmentObject(appModel)
-                .environmentObject(carPlay)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .onOpenURL { url in

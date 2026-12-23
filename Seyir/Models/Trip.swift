@@ -4,13 +4,28 @@ import CoreLocation
 // MARK: - Kayıt kaynağı
 
 enum TripSource: String, Codable, Hashable {
-    case carPlay = "carplay"
+    case automatic = "automatic"
     case manual = "manual"
     case demo = "demo"
 
+    /// Eski kayıtlardaki `carplay` değeri (ve bilinmeyen değerler) manuel/otomatik olarak okunur.
+    init(from decoder: Decoder) throws {
+        let raw = (try? decoder.singleValueContainer().decode(String.self))?.lowercased() ?? ""
+        switch raw {
+        case "automatic", "carplay": self = .automatic
+        case "demo": self = .demo
+        default: self = .manual
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
     var label: String {
         switch self {
-        case .carPlay: return "CarPlay"
+        case .automatic: return "Otomatik"
         case .manual: return "Manuel"
         case .demo: return "Örnek"
         }
@@ -18,7 +33,7 @@ enum TripSource: String, Codable, Hashable {
 
     var symbol: String {
         switch self {
-        case .carPlay: return "carplay"
+        case .automatic: return "car.fill"
         case .manual: return "hand.tap.fill"
         case .demo: return "sparkles"
         }

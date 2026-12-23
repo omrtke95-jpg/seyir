@@ -59,11 +59,11 @@ struct OnboardingView: View {
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
 
-            Text("CarPlay yolculuk defterin")
+            Text("Yolculuk defterin")
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.accent)
 
-            Text("Aracına bağlandığında yolu senin için kaydeder; indiğinde haritada özetini, haftalık ve aylık istatistiklerini gösterir.")
+            Text("Yolculuklarını tek dokunuşla ya da Kısayollar otomasyonuyla kaydeder; haritada özetini, haftalık ve aylık istatistiklerini gösterir.")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -79,8 +79,8 @@ struct OnboardingView: View {
             featureRow(
                 icon: "car.fill",
                 tint: Theme.accent,
-                title: "Otomatik yolculuk kaydı",
-                detail: "CarPlay'e bağlanınca konum takibi başlar, ayrılınca kayıt biter."
+                title: "Yolculuk kaydı",
+                detail: "Yolculuğu tek dokunuşla başlat/durdur ya da Kısayollar otomasyonuyla otomatik başlat."
             )
             featureRow(
                 icon: "map.fill",
@@ -95,16 +95,16 @@ struct OnboardingView: View {
                 detail: "Mesafe grafikleri, haftalık hedef, en yoğun gün ve daha fazlası."
             )
             featureRow(
-                icon: "globe",
+                icon: "bolt.fill",
                 tint: Theme.purple,
-                title: "CarPlay'de tarayıcı",
-                detail: "Araç ekranında web'de arayın, sayfaları sürücü dostu biçimde okuyun."
+                title: "Kısayol otomasyonu",
+                detail: "Kısayollar uygulamasında seyir://start ve seyir://stop adresleriyle otomatik başlatıp durdur."
             )
             featureRow(
                 icon: "arrow.down.circle.fill",
                 tint: Theme.accent,
-                title: "Uzaktan güncelleme",
-                detail: "Duyurular, tarayıcı bağlantıları ve yeni sürüm bildirimi uzaktan güncellenir."
+                title: "Uzaktan yapılandırma",
+                detail: "Duyurular, haftalık hedef ve yeni sürüm bildirimi uzaktan güncellenir."
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)

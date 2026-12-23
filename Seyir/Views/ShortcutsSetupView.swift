@@ -4,8 +4,8 @@ import UIKit
 struct ShortcutsSetupView: View {
     @State private var copiedURL: String?
 
-    private let connectURL = "seyir://carplay/connected"
-    private let disconnectURL = "seyir://carplay/disconnected"
+    private let connectURL = "seyir://start"
+    private let disconnectURL = "seyir://stop"
 
     var body: some View {
         ZStack {
@@ -15,34 +15,34 @@ struct ShortcutsSetupView: View {
                 VStack(spacing: 16) {
                     InfoBanner(
                         icon: "bolt.fill",
-                        title: "Neden iki otomasyon?",
-                        message: "iOS, üçüncü taraf uygulamalara CarPlay bağlantısını arka planda doğrudan bildirmez. Bu iki Kısayol otomasyonu, CarPlay bağlanınca ve ayrılınca Seyir'e haber verir. Böylece araç ekranında uygulamayı açmanıza gerek kalmadan kayıt otomatik başlar ve biter.",
+                        title: "Otomatik başlatma (isteğe bağlı)",
+                        message: "Seyir, CarPlay entegrasyonu içermez. Kaydı uygulamadaki düğmeyle elle başlatabilirsiniz. İsterseniz iOS Kısayollar'daki \"CarPlay Bağlandığında / Ayrıldığında\" otomasyonları aşağıdaki adreslerle Seyir'e kaydı otomatik başlatıp durdurabilir.",
                         tint: Theme.purple
                     )
 
                     stepCard(
                         number: 1,
-                        title: "CarPlay otomasyonunu oluştur",
-                        detail: "Kısayollar uygulamasını açın → Otomasyon sekmesi → sağ üstteki + → CarPlay'i seçin."
+                        title: "Kısayollar'da otomasyon oluştur",
+                        detail: "Kısayollar uygulamasını açın → Otomasyon sekmesi → sağ üstteki + → CarPlay'i seçin (bu tetikleyici iOS'a aittir)."
                     )
 
                     stepCard(
                         number: 2,
                         title: "\"Bağlandığında\" için ayarla",
-                        detail: "\"Bağlandığında\" seçeneğini işaretleyin, \"Hemen Çalıştır\"ı seçin (Onay İste kapalı) ve \"Yeni Boş Otomasyon\"a dokunun."
+                        detail: "\"Bağlandığında\" seçeneğini işaretleyin, \"Hemen Çalıştır\"ı seçin (Çalıştırmadan Önce Sor kapalı) ve \"Yeni Boş Otomasyon\"a dokunun."
                     )
 
                     stepCard(
                         number: 3,
                         title: "\"URL'yi Aç\" eylemini ekleyin",
-                        detail: "Eylem ekle → \"URL'yi Aç\" → aşağıdaki bağlanma adresini yapıştırın ve otomasyonu kaydedin.",
+                        detail: "Eylem ekle → \"URL'yi Aç\" → aşağıdaki başlatma adresini yapıştırın ve otomasyonu kaydedin.",
                         url: connectURL
                     )
 
                     stepCard(
                         number: 4,
                         title: "\"Ayrıldığında\" için tekrarlayın",
-                        detail: "Aynı adımlarla ikinci bir otomasyon oluşturun; CarPlay için \"Ayrıldığında\" seçeneğini işaretleyip aşağıdaki ayrılma adresini kullanın.",
+                        detail: "Aynı adımlarla ikinci bir otomasyon oluşturun; \"Ayrıldığında\" seçeneğini işaretleyip aşağıdaki durdurma adresini kullanın.",
                         url: disconnectURL
                     )
 
@@ -59,7 +59,7 @@ struct ShortcutsSetupView: View {
                             .foregroundStyle(Theme.textPrimary)
                         tipRow("Otomasyonun \"Çalıştırmadan Önce Sor\" seçeneği kapalı olmalı.")
                         tipRow("iOS, arka planda URL açma isteğini kısa bir bildirimle gösterebilir; bu normaldir.")
-                        tipRow("Otomasyonları kurmasanız bile araç ekranında Seyir'i açtığınızda kayıt otomatik başlar ve ayrıldığınızda biter.")
+                        tipRow("Otomasyonları kurmasanız bile Seyir'deki \"Yolculuğu Başlat\" düğmesiyle kaydı elle başlatıp durdurabilirsiniz.")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
@@ -165,9 +165,9 @@ struct ShortcutsSetupView: View {
 
     private var simulationCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Simülasyon", subtitle: "CarPlay olmadan akışı test edin")
+            SectionTitle(title: "Simülasyon", subtitle: "Kısayol adreslerini test edin")
 
-            Text("Bağlanmayı simüle edince kayıt başlar. Ayrılmayı simüle edince kayıt biter; 50 m üzerindeki yolculuk kaydedilir ve bildirim gönderilir. Konum izni ve konum servisleri açık olmalıdır.")
+            Text("Başlat adresi kaydı başlatır. Durdur adresi kaydı bitirir; 50 m üzerindeki yolculuk kaydedilir ve bildirim gönderilir. Konum izni ve konum servisleri açık olmalıdır.")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -176,14 +176,14 @@ struct ShortcutsSetupView: View {
                 Button {
                     open(connectURL)
                 } label: {
-                    Label("Bağlanmayı Simüle Et (Kaydı Başlat)", systemImage: "car.fill")
+                    Label("Başlatmayı Dene (Kaydı Başlat)", systemImage: "play.fill")
                 }
                 .buttonStyle(SoftButtonStyle(tint: Theme.accent))
 
                 Button {
                     open(disconnectURL)
                 } label: {
-                    Label("Ayrılmayı Simüle Et (Kaydı Bitir)", systemImage: "stop.fill")
+                    Label("Durdurmayı Dene (Kaydı Bitir)", systemImage: "stop.fill")
                 }
                 .buttonStyle(SoftButtonStyle(tint: Theme.amber))
             }

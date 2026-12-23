@@ -25,28 +25,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// seyir://carplay/connected
-    /// seyir://carplay/disconnected
-    /// seyir://start
-    /// seyir://stop
-    /// seyir://trip/<uuid>
+    /// seyir://start           (Kısayol otomasyonu: yolculuğu başlat)
+    /// seyir://stop            (Kısayol otomasyonu: yolculuğu bitir)
+    /// seyir://trip/<uuid>     (belirli yolculuğun özetini aç)
     func handle(url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let host = components.host?.lowercased() ?? ""
         let parts = components.path.split(separator: "/").map { $0.lowercased() }
 
         switch host {
-        case "carplay":
-            switch parts.first {
-            case "connected":
-                CarPlaySession.shared.shortcutDidConnect()
-            case "disconnected":
-                CarPlaySession.shared.shortcutDidDisconnect()
-            default:
-                break
-            }
         case "start":
-            TripRecorder.shared.startManualTrip()
+            TripRecorder.shared.startTriggeredTrip()
         case "stop":
             TripRecorder.shared.stopManualTrip()
         case "trip":

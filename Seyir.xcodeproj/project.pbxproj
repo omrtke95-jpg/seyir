@@ -7,36 +7,20 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		5E0000000000000000000005 /* Seyir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Seyir.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		5E0000000000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		5E0000000000000000000007 /* Seyir.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Seyir.entitlements; sourceTree = "<group>"; };
-		5E0000000000000000000010 /* SeyirVideo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SeyirVideo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		5E0000000000000000000011 /* SeyirVideo-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = SeyirVideo-Info.plist; sourceTree = "<group>"; };
-		5E0000000000000000000012 /* SeyirVideo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SeyirVideo.entitlements; sourceTree = "<group>"; };
+		5E0000000000000000000001 /* Seyir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Seyir.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E0000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		5E0000000000000000000008 /* Seyir */ = {
+		5E0000000000000000000003 /* Seyir */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Seyir;
-			sourceTree = "<group>";
-		};
-		5E0000000000000000000013 /* SeyirVideo */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = SeyirVideo;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		5E0000000000000000000009 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		5E0000000000000000000014 /* Frameworks */ = {
+		5E0000000000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -45,15 +29,94 @@
 		};
 /* End PBXFrameworksBuildPhase section */
 
-/* Begin PBXResourcesBuildPhase section */
-		5E000000000000000000000B /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+/* Begin PBXGroup section */
+		5E0000000000000000000007 = {
+			isa = PBXGroup;
+			children = (
+				5E0000000000000000000008 /* Config */,
+				5E0000000000000000000003 /* Seyir */,
+				5E0000000000000000000009 /* Products */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+			sourceTree = "<group>";
 		};
-		5E0000000000000000000016 /* Resources */ = {
+		5E0000000000000000000008 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5E0000000000000000000002 /* Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		5E0000000000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5E0000000000000000000001 /* Seyir.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5E000000000000000000000A /* Seyir */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E000000000000000000000B /* Build configuration list for PBXNativeTarget "Seyir" */;
+			buildPhases = (
+				5E0000000000000000000005 /* Sources */,
+				5E0000000000000000000004 /* Frameworks */,
+				5E0000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5E0000000000000000000003 /* Seyir */,
+			);
+			name = Seyir;
+			packageProductDependencies = (
+			);
+			productName = Seyir;
+			productReference = 5E0000000000000000000001 /* Seyir.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5E000000000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					5E000000000000000000000A = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 5E000000000000000000000D /* Build configuration list for PBXProject "Seyir" */;
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				en,
+				Base,
+			);
+			mainGroup = 5E0000000000000000000007;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5E0000000000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5E000000000000000000000A /* Seyir */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5E0000000000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -63,14 +126,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		5E000000000000000000000A /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		5E0000000000000000000015 /* Sources */ = {
+		5E0000000000000000000005 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -79,125 +135,8 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXGroup section */
-		5E0000000000000000000002 = {
-			isa = PBXGroup;
-			children = (
-				5E0000000000000000000003 /* Config */,
-				5E0000000000000000000008 /* Seyir */,
-				5E0000000000000000000013 /* SeyirVideo */,
-				5E0000000000000000000004 /* Products */,
-			);
-			sourceTree = "<group>";
-		};
-		5E0000000000000000000003 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				5E0000000000000000000006 /* Info.plist */,
-				5E0000000000000000000007 /* Seyir.entitlements */,
-				5E0000000000000000000011 /* SeyirVideo-Info.plist */,
-				5E0000000000000000000012 /* SeyirVideo.entitlements */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
-		5E0000000000000000000004 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				5E0000000000000000000005 /* Seyir.app */,
-				5E0000000000000000000010 /* SeyirVideo.app */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-/* End PBXGroup section */
-
-/* Begin PBXNativeTarget section */
-		5E000000000000000000000C /* Seyir */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 5E000000000000000000000D /* Build configuration list for PBXNativeTarget "Seyir" */;
-			buildPhases = (
-				5E000000000000000000000A /* Sources */,
-				5E0000000000000000000009 /* Frameworks */,
-				5E000000000000000000000B /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				5E0000000000000000000008 /* Seyir */,
-			);
-			name = Seyir;
-			packageProductDependencies = (
-			);
-			productName = Seyir;
-			productReference = 5E0000000000000000000005 /* Seyir.app */;
-			productType = "com.apple.product-type.application";
-		};
-		5E0000000000000000000017 /* SeyirVideo */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 5E0000000000000000000018 /* Build configuration list for PBXNativeTarget "SeyirVideo" */;
-			buildPhases = (
-				5E0000000000000000000015 /* Sources */,
-				5E0000000000000000000014 /* Frameworks */,
-				5E0000000000000000000016 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				5E0000000000000000000013 /* SeyirVideo */,
-			);
-			name = SeyirVideo;
-			packageProductDependencies = (
-			);
-			productName = SeyirVideo;
-			productReference = 5E0000000000000000000010 /* SeyirVideo.app */;
-			productType = "com.apple.product-type.application";
-		};
-/* End PBXNativeTarget section */
-
-/* Begin PBXProject section */
-		5E0000000000000000000001 /* Project object */ = {
-			isa = PBXProject;
-			attributes = {
-				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1600;
-				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-					5E000000000000000000000C = {
-						CreatedOnToolsVersion = 16.0;
-					};
-					5E0000000000000000000017 = {
-						CreatedOnToolsVersion = 16.0;
-					};
-				};
-			};
-			buildConfigurationList = 5E000000000000000000001B /* Build configuration list for PBXProject "Seyir" */;
-			developmentRegion = tr;
-			hasScannedForEncodings = 0;
-			knownRegions = (
-				tr,
-				en,
-				Base,
-			);
-			mainGroup = 5E0000000000000000000002;
-			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
-			productRefGroup = 5E0000000000000000000004 /* Products */;
-			projectDirPath = "";
-			projectRoot = "";
-			targets = (
-				5E000000000000000000000C /* Seyir */,
-				5E0000000000000000000017 /* SeyirVideo */,
-			);
-		};
-/* End PBXProject section */
-
 /* Begin XCBuildConfiguration section */
-		5E000000000000000000001C /* Debug */ = {
+		5E000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -225,7 +164,7 @@
 			};
 			name = Debug;
 		};
-		5E000000000000000000001D /* Release */ = {
+		5E000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -247,13 +186,11 @@
 			};
 			name = Release;
 		};
-
-		5E000000000000000000000E /* Debug */ = {
+		5E0000000000000000000010 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/Seyir.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -275,13 +212,11 @@
 			};
 			name = Debug;
 		};
-
-		5E000000000000000000000F /* Release */ = {
+		5E0000000000000000000011 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/Seyir.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -295,62 +230,6 @@
 				);
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omer.seyir;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-
-		5E0000000000000000000019 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/SeyirVideo.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Config/SeyirVideo-Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.omer.seyir.video;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-
-		5E000000000000000000001A /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/SeyirVideo.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Config/SeyirVideo-Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.omer.seyir.video;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
@@ -362,17 +241,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		5E000000000000000000001B /* Build configuration list for PBXProject "Seyir" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				5E000000000000000000001C /* Debug */,
-				5E000000000000000000001D /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-
-		5E000000000000000000000D /* Build configuration list for PBXNativeTarget "Seyir" */ = {
+		5E000000000000000000000D /* Build configuration list for PBXProject "Seyir" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5E000000000000000000000E /* Debug */,
@@ -381,17 +250,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-
-		5E0000000000000000000018 /* Build configuration list for PBXNativeTarget "SeyirVideo" */ = {
+		5E000000000000000000000B /* Build configuration list for PBXNativeTarget "Seyir" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5E0000000000000000000019 /* Debug */,
-				5E000000000000000000001A /* Release */,
+				5E0000000000000000000010 /* Debug */,
+				5E0000000000000000000011 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 5E0000000000000000000001 /* Project object */;
+	rootObject = 5E000000000000000000000C /* Project object */;
 }

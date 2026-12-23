@@ -15,7 +15,8 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
-  # App Store'a yönelik ana uygulama: SwiftUI + CarPlay şablon arayüzü (iOS 17+).
+  # iPhone odaklı yolculuk kaydı, harita, istatistik ve uzaktan yapılandırma uygulaması (iOS 17+).
+  # CarPlay entegrasyonu içermez; otomatik başlatma isteğe bağlı Kısayollar URL'leriyle yapılır.
   Seyir:
     type: application
     platform: iOS
@@ -30,37 +31,9 @@ targets:
         PRODUCT_NAME: Seyir
         INFOPLIST_FILE: Config/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: Config/Seyir.entitlements
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
         MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 1
-        TARGETED_DEVICE_FAMILY: "1"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        SWIFT_VERSION: "5.0"
-        SWIFT_STRICT_CONCURRENCY: minimal
-
-  # TrollStore ile yüklenecek deneysel CarPlay tam ekran web + video uygulaması (iOS 15+).
-  # App Store dışıdır; SBStarkCapable yetkisi nedeniyle normal imzayla cihaza kurulamaz.
-  SeyirVideo:
-    type: application
-    platform: iOS
-    deploymentTarget: "15.0"
-    sources:
-      - path: SeyirVideo
-        excludes:
-          - "**/.DS_Store"
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.omer.seyir.video
-        PRODUCT_NAME: SeyirVideo
-        INFOPLIST_FILE: Config/SeyirVideo-Info.plist
-        GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: Config/SeyirVideo.entitlements
-        CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: 1.1.0
         CURRENT_PROJECT_VERSION: 1
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

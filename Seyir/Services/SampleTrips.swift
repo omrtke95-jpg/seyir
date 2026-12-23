@@ -1,7 +1,7 @@
 import Foundation
 import CoreLocation
 
-/// CarPlay olmadan uygulamayı denemek için gerçekçi görünümlü örnek yolculuklar.
+/// Uygulamayı denemek için gerçekçi görünümlü örnek yolculuklar.
 enum SampleTrips {
 
     private struct Template {

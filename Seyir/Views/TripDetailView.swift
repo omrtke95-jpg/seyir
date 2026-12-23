@@ -140,7 +140,7 @@ struct TripDetailView: View {
 
     private func sourceTint(_ source: TripSource) -> Color {
         switch source {
-        case .carPlay: return Theme.accent
+        case .automatic: return Theme.accent
         case .manual: return Theme.blue
         case .demo: return Theme.purple
         }

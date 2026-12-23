@@ -196,7 +196,7 @@ struct TripListView: View {
             Text("Henüz yolculuk yok")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
-            Text("CarPlay'e bağlanıp araç ekranında Seyir'i açtığınızda ilk yolculuğunuz otomatik kaydedilir. Uygulamayı denemek için örnek veri yükleyebilirsiniz.")
+            Text("İlk yolculuğunu Seyir sekmesindeki \"Yolculuğu Başlat\" düğmesiyle kaydedebilirsin. Uygulamayı denemek için örnek veri yükleyebilirsin.")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -247,7 +247,7 @@ struct TripRow: View {
 
     private var tint: Color {
         switch trip.source {
-        case .carPlay: return Theme.accent
+        case .automatic: return Theme.accent
         case .manual: return Theme.blue
         case .demo: return Theme.purple
         }

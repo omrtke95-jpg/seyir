@@ -7,10 +7,8 @@ struct SettingsView: View {
     @EnvironmentObject private var recorder: TripRecorder
     @EnvironmentObject private var store: TripStore
     @EnvironmentObject private var config: RemoteConfigService
-    @EnvironmentObject private var carPlay: CarPlaySession
     @Environment(\.scenePhase) private var scenePhase
 
-    @AppStorage(SettingsKeys.autoRecordCarPlay) private var autoRecord = true
     @AppStorage(SettingsKeys.notifyOnTripEnd) private var notifyOnTripEnd = true
     @AppStorage(SettingsKeys.speedColoredRoute) private var speedColoredRoute = true
 
@@ -27,7 +25,7 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         header
                         statusCard
-                        carPlayCard
+                        recordingCard
                         permissionsCard
                         remoteCard
                         dataCard
@@ -85,10 +83,10 @@ struct SettingsView: View {
     private var statusCard: some View {
         HStack(spacing: 8) {
             statusTile(
-                icon: "car.fill",
-                title: "CarPlay",
-                value: carPlay.isConnected ? "Bağlı" : "Bekliyor",
-                tint: carPlay.isConnected ? Theme.accent : Theme.textTertiary
+                icon: "record.circle.fill",
+                title: "Kayıt",
+                value: recorder.isRecording ? "Açık" : "Kapalı",
+                tint: recorder.isRecording ? Theme.accent : Theme.textTertiary
             )
             statusTile(
                 icon: "location.fill",
@@ -97,10 +95,10 @@ struct SettingsView: View {
                 tint: locationTint
             )
             statusTile(
-                icon: "record.circle",
-                title: "Kayıt",
-                value: recorder.isRecording ? "Açık" : "Kapalı",
-                tint: recorder.isRecording ? Theme.accent : Theme.textTertiary
+                icon: "map.fill",
+                title: "Yolculuk",
+                value: "\(store.completedTrips.count)",
+                tint: Theme.blue
             )
         }
     }
@@ -151,23 +149,11 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: CarPlay ve kayıt
+    // MARK: Kayıt ve kısayollar
 
-    private var carPlayCard: some View {
+    private var recordingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "CarPlay & Kayıt", subtitle: "Otomatik yolculuk defteri")
-
-            Toggle(isOn: $autoRecord) {
-                SettingsRow(
-                    icon: "car.fill",
-                    title: "Otomatik kaydet",
-                    subtitle: "CarPlay bağlanınca kayıt başlar, ayrılınca biter ve bildirim gelir",
-                    tint: Theme.accent
-                )
-            }
-            .tint(Theme.accent)
-
-            divider
+            SectionTitle(title: "Kayıt & Kısayollar", subtitle: "Yolculuk defteri")
 
             Toggle(isOn: $notifyOnTripEnd) {
                 SettingsRow(
@@ -198,8 +184,8 @@ struct SettingsView: View {
             } label: {
                 SettingsRow(
                     icon: "bolt.fill",
-                    title: "Tam otomatik başlatma",
-                    subtitle: "Kısayollar otomasyonuyla CarPlay bağlanınca kaydı başlat",
+                    title: "Kısayol otomasyonu",
+                    subtitle: "Kısayollar ile seyir://start ve seyir://stop adreslerini otomatikleştir",
                     tint: Theme.purple,
                     showsChevron: true
                 )
@@ -381,7 +367,7 @@ struct SettingsView: View {
 
     private var remoteCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Uzaktan Güncelleme", subtitle: "Duyuru, tarayıcı bağlantıları ve özellik anahtarları")
+            SectionTitle(title: "Uzaktan Yapılandırma", subtitle: "Duyuru, haftalık hedef ve sürüm bilgisi")
 
             Text("JSON yapılandırma adresi")
                 .font(.system(size: 12, weight: .semibold))
@@ -555,9 +541,8 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "Hakkında", subtitle: "Seyir \(AppInfo.version) (\(AppInfo.build))")
 
-            aboutLine("Konum yalnızca cihazınızda işlenir; yolculuklar telefonunuzda saklanır. Sunucuya veri gönderilmez.")
-            aboutLine("CarPlay'deki Tarayıcı şablon tabanlı bir okuyucudur: sayfaları araç ekranı için sadeleştirir; video oynatmaz, form göndermez. CarPlay yetkisi (com.apple.developer.carplay-maps) Apple onayı gerektirir.")
-            aboutLine("Uzaktan güncelleme; yapılandırma, duyuru ve tarayıcı içeriğini kapsar. Uygulama ikilisi App Store / TestFlight üzerinden güncellenir.")
+            aboutLine("Seyir yalnızca iPhone üzerinde çalışır; CarPlay entegrasyonu içermez. Konum ve yolculuk verileriniz cihazınızda işlenir ve saklanır, sunucuya gönderilmez.")
+            aboutLine("Uzaktan yapılandırma; duyuru, haftalık hedef ve sürüm bilgisini günceller. Uygulama ikilisi App Store / TestFlight üzerinden güncellenir.")
             aboutLine("Sürüş puanı ve yakıt tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.")
         }
         .card()

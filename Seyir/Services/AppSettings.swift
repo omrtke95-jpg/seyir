@@ -1,7 +1,6 @@
 import Foundation
 
 enum SettingsKeys {
-    static let autoRecordCarPlay = "settings.autoRecordCarPlay"
     static let notifyOnTripEnd = "settings.notifyOnTripEnd"
     static let speedColoredRoute = "settings.speedColoredRoute"
     static let distanceFilter = "settings.distanceFilter"
@@ -15,16 +14,11 @@ enum SettingsKeys {
 enum AppSettings {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            SettingsKeys.autoRecordCarPlay: true,
             SettingsKeys.notifyOnTripEnd: true,
             SettingsKeys.speedColoredRoute: true,
             SettingsKeys.distanceFilter: 10.0,
             SettingsKeys.hasOnboarded: false
         ])
-    }
-
-    static var autoRecordCarPlay: Bool {
-        UserDefaults.standard.bool(forKey: SettingsKeys.autoRecordCarPlay)
     }
 
     static var notifyOnTripEnd: Bool {

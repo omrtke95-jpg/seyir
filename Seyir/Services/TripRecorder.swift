@@ -2,7 +2,7 @@ import Foundation
 import CoreLocation
 import Combine
 
-/// CarPlay oturumu boyunca konumu takip eden, yolculuğu kaydeden ve
+/// Yolculuk kaydı sırasında konumu takip eden, yolculuğu kaydeden ve
 /// arka planda çalışan kayıt motoru.
 final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = TripRecorder()
@@ -59,28 +59,18 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         recoverDraftIfNeeded()
     }
 
-    // MARK: CarPlay köprüsü
+    // MARK: Başlatma (uygulama içi / Kısayol URL'leri)
 
-    /// CarPlay bağlandığında (sahne veya Kısayol otomasyonu) çağrılır.
-    func carPlayDidConnect() {
-        AppSettings.registerDefaults()
-        guard AppSettings.autoRecordCarPlay else { return }
-        guard RemoteConfigService.shared.config.carPlayRecordingEnabled else { return }
-        guard !isRecording else { return }
-        startTrip(source: .carPlay)
-    }
-
-    /// CarPlay ayrıldığında çağrılır. Yalnızca CarPlay kaynaklı aktif kaydı bitirir.
-    func carPlayDidDisconnect() {
-        guard isRecording, activeTrip?.source == .carPlay else { return }
-        finishActiveTrip()
-    }
-
-    // MARK: Manuel kontrol
-
+    /// Uygulama içindeki "Yolculuğu Başlat" düğmesi.
     func startManualTrip() {
         guard !isRecording else { return }
         startTrip(source: .manual)
+    }
+
+    /// `seyir://start` Kısayol adresiyle başlatılan yolculuk.
+    func startTriggeredTrip() {
+        guard !isRecording else { return }
+        startTrip(source: .automatic)
     }
 
     func stopManualTrip() {

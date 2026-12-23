@@ -6,7 +6,6 @@ struct HomeView: View {
     @EnvironmentObject private var store: TripStore
     @EnvironmentObject private var config: RemoteConfigService
     @EnvironmentObject private var appModel: AppModel
-    @EnvironmentObject private var carPlay: CarPlaySession
 
     var body: some View {
         NavigationStack {
@@ -34,10 +33,6 @@ struct HomeView: View {
 
                     if let latest = store.latestTrip {
                         lastTripCard(latest)
-                    }
-
-                    if config.config.browserEnabled {
-                        browserTipCard
                     }
                 }
                 .padding(.horizontal, 16)
@@ -115,12 +110,11 @@ struct HomeView: View {
         )
     }
 
-    // MARK: CarPlay / canlı kayıt kartı
+    // MARK: Canlı kayıt kartı
 
     private var heroCard: some View {
-        let connected = carPlay.isConnected
         let recording = recorder.isRecording
-        let tint: Color = connected ? Theme.accent : Theme.textTertiary
+        let tint: Color = recording ? Theme.accent : (recorder.isAuthorized ? Theme.blue : Theme.amber)
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -133,16 +127,16 @@ struct HomeView: View {
                         .foregroundStyle(tint)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("CarPlay")
+                    Text("Yolculuk Kaydı")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                     HStack(spacing: 7) {
-                        if connected {
+                        if recording {
                             PulseDot(color: Theme.accent, size: 8)
                         } else {
                             Circle().fill(Theme.textTertiary).frame(width: 8, height: 8)
                         }
-                        Text(connected ? "Bağlı" : "Bekleniyor")
+                        Text(recording ? "Kaydediliyor" : "Hazır")
                             .font(.system(size: 19, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.textPrimary)
                     }
@@ -158,7 +152,7 @@ struct HomeView: View {
             if recording, let trip = recorder.activeTrip {
                 liveSection(trip)
             } else {
-                idleSection(connected: connected)
+                idleSection
             }
 
             actionButtons(recording: recording)
@@ -217,16 +211,16 @@ struct HomeView: View {
         )
     }
 
-    private func idleSection(connected: Bool) -> some View {
+    private var idleSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(connected ? "CarPlay bağlı" : "CarPlay bekleniyor")
+            Text(recorder.isAuthorized ? "Yolculuğa hazırız" : "Konum izni gerekli")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
-            Text(idleDescription(connected: connected))
+            Text(idleDescription)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if connected, !recorder.isAuthorized {
+            if !recorder.isAuthorized {
                 Button {
                     recorder.requestLocationPermission()
                 } label: {
@@ -238,20 +232,11 @@ struct HomeView: View {
         }
     }
 
-    private func idleDescription(connected: Bool) -> String {
-        guard connected else {
-            return "Araç ekranında Seyir'i açtığınızda veya Kısayollar otomasyonu çalıştığında kayıt otomatik başlar. Dilerseniz aşağıdan manuel de başlatabilirsiniz."
-        }
+    private var idleDescription: String {
         if !recorder.isAuthorized {
-            return "Yolculuğu kaydedebilmek için konum izni gerekiyor. İzin verdiğinizde kayıt otomatik olarak başlayacak."
+            return "Yolculukları kaydedebilmek için konum izni gerekiyor. İzin verdikten sonra aşağıdaki düğmeyle hemen başlayabilirsiniz."
         }
-        if !AppSettings.autoRecordCarPlay {
-            return "Otomatik kayıt Ayarlar'dan kapatılmış. Aşağıdan manuel başlatabilir veya Ayarlar'dan otomatik kaydı açabilirsiniz."
-        }
-        if !config.config.carPlayRecordingEnabled {
-            return "Uzaktan yapılandırma CarPlay kaydını geçici olarak durdurdu."
-        }
-        return "Kayıt başlatılıyor… Konum alındığında yolculuk otomatik olarak kaydedilecek."
+        return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Kısayollar otomasyonunda \"URL'yi Aç\" eylemiyle seyir://start ve seyir://stop adreslerini kullanarak otomatik başlatıp durdurabilirsiniz."
     }
 
     private func actionButtons(recording: Bool) -> some View {
@@ -267,7 +252,7 @@ struct HomeView: View {
                 Button {
                     recorder.startManualTrip()
                 } label: {
-                    Label("Manuel Yolculuk Başlat", systemImage: "play.fill")
+                    Label("Yolculuğu Başlat", systemImage: "play.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle())
             }
@@ -389,7 +374,7 @@ struct HomeView: View {
                 }
 
                 HStack(spacing: 12) {
-                    IconBadge(symbol: trip.source.symbol, tint: trip.source == .carPlay ? Theme.accent : Theme.blue, size: 42)
+                    IconBadge(symbol: trip.source.symbol, tint: trip.source == .automatic ? Theme.accent : Theme.blue, size: 42)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(trip.displayTitle)
                             .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -407,32 +392,5 @@ struct HomeView: View {
             .card()
         }
         .buttonStyle(.plain)
-    }
-
-    // MARK: Tarayıcı ipucu
-
-    private var browserTipCard: some View {
-        HStack(spacing: 12) {
-            IconBadge(symbol: "globe", tint: Theme.blue, size: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("CarPlay'de Tarayıcı")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.textPrimary)
-                Text("Araç ekranında Seyir → Tarayıcı sekmesinden web'de arama yapabilir, sayfaları sürücü dostu biçimde okuyabilirsiniz.")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Theme.blue.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Theme.blue.opacity(0.22), lineWidth: 1)
-        )
     }
 }

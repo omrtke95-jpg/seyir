@@ -1,8 +1,6 @@
-# Alternatif bulut derleme: CircleCI (GitHub Actions macOS koşucu sırası uzadığında)
-# Ücretsiz plan: ayda 30.000 kredi; m4pro.medium macOS dakikası 200 kredi → ~150 dakika/ay.
-# Kullanım: app.circleci.com → GitHub ile giriş → Projects → "Set Up Project" → bu depoyu seç
-#          ("Use existing config" / .circleci/config.yml) → Run pipeline.
-# Not: Apple imzası yoktur; SeyirVideo.ipa ldid ile SBStarkCapable yetkisiyle paketlenir.
+# Seyir — bulut derleme doğrulaması (CircleCI, ücretsiz macOS M4 Pro)
+# Apple imzası yoktur; çıkan Seyir-unsigned.ipa yalnızca derleme kanıtıdır.
+# Cihaza kurmak için Xcode'da kendi Apple geliştirici hesabınızla imzalayın.
 version: 2.1
 
 jobs:
@@ -24,16 +22,6 @@ jobs:
             xcrun swift --version
 
       - run:
-          name: ldid (Procursus) indir
-          command: |
-            set -euo pipefail
-            mkdir -p "$HOME/ldid-bin"
-            curl -fsSL -o "$HOME/ldid-bin/ldid" \
-              "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_arm64"
-            chmod +x "$HOME/ldid-bin/ldid"
-            "$HOME/ldid-bin/ldid" 2>&1 | head -n 2 || true
-
-      - run:
           name: Seyir derle (imzasız)
           command: |
             set -o pipefail
@@ -48,44 +36,16 @@ jobs:
               build
 
       - run:
-          name: SeyirVideo derle (imzasız)
-          command: |
-            set -o pipefail
-            xcodebuild -quiet \
-              -project Seyir.xcodeproj \
-              -scheme SeyirVideo \
-              -configuration Release \
-              -sdk iphoneos \
-              -destination 'generic/platform=iOS' \
-              -derivedDataPath build/DerivedData \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-              build
-
-      - run:
-          name: IPA paketle (TrollStore / ldid)
+          name: İmzasız IPA paketle
           command: |
             set -euo pipefail
-            LDID="$HOME/ldid-bin/ldid"
-            APP="build/DerivedData/Build/Products/Release-iphoneos/SeyirVideo.app"
+            APP="build/DerivedData/Build/Products/Release-iphoneos/Seyir.app"
             test -d "$APP"
             rm -rf Payload dist
             mkdir -p Payload dist
-            cp -R "$APP" "Payload/SeyirVideo.app"
-            echo "--- ldid ile SBStarkCapable yetkileri gömülüyor ---"
-            "$LDID" -SConfig/SeyirVideo.entitlements "Payload/SeyirVideo.app/SeyirVideo"
-            echo "--- Binary içindeki yetkiler ---"
-            "$LDID" -e "Payload/SeyirVideo.app/SeyirVideo"
-            (cd Payload && zip -qry ../dist/SeyirVideo.ipa SeyirVideo.app)
+            cp -R "$APP" "Payload/Seyir.app"
+            (cd Payload && zip -qry ../dist/Seyir-unsigned.ipa Seyir.app)
             rm -rf Payload
-
-            APP_MAIN="build/DerivedData/Build/Products/Release-iphoneos/Seyir.app"
-            if [ -d "$APP_MAIN" ]; then
-              mkdir -p Payload
-              cp -R "$APP_MAIN" "Payload/Seyir.app"
-              # Yalnızca derleme kanıtı; cihaza kurulamaz (Apple imzası gerekir).
-              (cd Payload && zip -qry ../dist/Seyir-unsigned.ipa Seyir.app)
-              rm -rf Payload
-            fi
             ls -lh dist
 
       - store_artifacts:

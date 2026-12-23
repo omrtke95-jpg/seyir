@@ -40,30 +40,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Seyir, ekran kilitliyken ve arka plandayken CarPlay yolculuğunuzu kesintisiz kaydetmek için konumunuza her zaman erişir.</string>
+	<string>Seyir, ekran kilitliyken ve arka plandayken yolculuklarınızı kesintisiz kaydetmek için konumunuza her zaman erişir.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Seyir, CarPlay bağlıyken yolculuğunuzun rotasını, mesafesini ve hızını kaydetmek için konumunuza erişir.</string>
+	<string>Seyir, yolculuğunuzun rotasını, mesafesini ve hızını kaydetmek için konumunuza erişir.</string>
 	<key>REMOTE_CONFIG_URL</key>
 	<string></string>
-	<key>UIApplicationSceneManifest</key>
-	<dict>
-		<key>UIApplicationSupportsMultipleScenes</key>
-		<true/>
-		<key>UISceneConfigurations</key>
-		<dict>
-			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
-			<array>
-				<dict>
-					<key>UISceneClassName</key>
-					<string>CPTemplateApplicationScene</string>
-					<key>UISceneConfigurationName</key>
-					<string>CarPlay</string>
-					<key>UISceneDelegateClassName</key>
-					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
-				</dict>
-			</array>
-		</dict>
-	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
