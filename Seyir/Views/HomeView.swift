@@ -6,6 +6,7 @@ struct HomeView: View {
     @EnvironmentObject private var store: TripStore
     @EnvironmentObject private var config: RemoteConfigService
     @EnvironmentObject private var appModel: AppModel
+    @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
 
     var body: some View {
         NavigationStack {
@@ -213,7 +214,7 @@ struct HomeView: View {
 
     private var idleSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(recorder.isAuthorized ? "Yolculuğa hazırız" : "Konum izni gerekli")
+            Text(recorder.isAuthorized ? (autoDetectDrives ? "Otomatik algılama açık" : "Yolculuğa hazırız") : "Konum izni gerekli")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
             Text(idleDescription)
@@ -234,9 +235,12 @@ struct HomeView: View {
 
     private var idleDescription: String {
         if !recorder.isAuthorized {
-            return "Yolculukları kaydedebilmek için konum izni gerekiyor. İzin verdikten sonra aşağıdaki düğmeyle hemen başlayabilirsiniz."
+            return "Yolculukları kaydedebilmek için konum izni gerekiyor. İzin verdikten sonra araç hareket edince kayıt otomatik başlar; dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
         }
-        return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Kısayollar otomasyonunda \"URL'yi Aç\" eylemiyle seyir://start ve seyir://stop adreslerini kullanarak otomatik başlatıp durdurabilirsiniz."
+        if autoDetectDrives {
+            return "Araç yaklaşık 18 km/sa üzerine çıkınca kayıt otomatik başlar; 5 dakika hareketsiz kalınca kendiliğinden biter. Dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
+        }
+        return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Ayarlar'dan otomatik sürüş algılamayı açabilir veya Kısayollar otomasyonunu kullanabilirsiniz."
     }
 
     private func actionButtons(recording: Bool) -> some View {

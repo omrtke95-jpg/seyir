@@ -19,10 +19,15 @@ uygulamasıdır.
 
 ## 1. Özellikler
 
-- **Yolculuk kaydı:** "Yolculuğu Başlat" düğmesi veya `seyir://start` Kısayol adresiyle başlar;
+- **Otomatik sürüş algılama (varsayılan açık):** Kayıt yokken konum, düşük güçle (`kCLLocationAccuracyHundredMeters`,
+  80 m filtre, `pausesLocationUpdatesAutomatically`) izlenir. Hız yaklaşık **18 km/sa** üstüne çıkınca yolculuk
+  otomatik başlar ("Otomatik" kaynağı); otomatik başlayan yolculuk **5 dakika hareketsiz** kalınca kendiliğinden
+  biter. Ayarlar → Kayıt & Kısayollar'dan kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama
+  çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
+- **Manuel/ Kısayol kaydı:** "Yolculuğu Başlat" düğmesi veya `seyir://start` Kısayol adresiyle de başlar;
   "Yolculuğu Bitir" / `seyir://stop` ile biter. Arka planda konum takibi (`UIBackgroundModes: location`),
-  GPS sıçraması filtresi, 5 saniyede bir taslak kaydı (`active_trip.json`) ve çökme sonrası kurtarma
-  vardır. 50 m'den kısa veya 8 saniyeden kısa yolculuklar kaydedilmez.
+  GPS sıçraması filtresi, 5 saniyede bir taslak kaydı (`active_trip.json`) ve çökme sonrası kurtarma vardır.
+  50 m'den kısa veya 8 saniyeden kısa yolculuklar kaydedilmez.
 - **Tıklanabilir bildirim:** Yolculuk bitince "Yolculuk tamamlandı" bildirimi gelir; dokununca o
   yolculuğun özeti açılır (`SEYIR_TRIP_FINISHED`, `tripID`).
 - **Yolculuk özeti:** Hız renkli rota haritası (MapKit/SwiftUI), başlangıç/bitiş işaretleri,
@@ -192,8 +197,12 @@ gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
   cihazda/araçta test edilmedi**, App Store'da yayınlanmadı. Cihaza kurulum için Apple imzası gerekir.
 - **CarPlay desteği yoktur:** CarPlay sahnesi, şablon arayüzü, tarayıcı, ilgili yetki ve deneysel
   `SeyirVideo` hedefi kaldırıldı. Uygulama CarPlay ekranında görünmez.
-- Otomatik başlatma için Kısayollar otomasyonu gerekir; iOS arka planda üçüncü taraf uygulamalara
-  sürüş/CarPlay olaylarını doğrudan bildirmez.
+- **Otomatik sürüş algılama sezgiseldir:** Araç hareketi hız eşiğiyle (~18 km/sa) algılanır; CarPlay veya
+  Bluetooth bağlantısına özel değildir. Otobüs, taksi veya yolcu olarak gidilen araçlarda da başlayabilir;
+  uzun trafik molaları (>5 dk) yolculuğu bitirip hareket edince yenisini başlatabilir. Arka plan konum
+  takibi pili etkileyebilir. Uygulama çoklu görevden kapatılırsa otomatik algılama durur.
+- Otomatik başlatma/durdurma için alternatif olarak Kısayollar otomasyonu gerekir; iOS arka planda
+  CarPlay/Bluetooth bağlantısını üçüncü taraf uygulamalara doğrudan bildirmez.
 - Uygulama arka planda konum kullanırken pil tüketimi artabilir; düşük güç modu ve arka plan yenileme
   kapalıysa kayıt kesintileri yaşanabilir.
 - `minSupportedVersion` çözümlenir ancak zorunlu güncelleme ekranı yoktur.

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @EnvironmentObject private var config: RemoteConfigService
     @Environment(\.scenePhase) private var scenePhase
 
+    @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
     @AppStorage(SettingsKeys.notifyOnTripEnd) private var notifyOnTripEnd = true
     @AppStorage(SettingsKeys.speedColoredRoute) private var speedColoredRoute = true
 
@@ -154,6 +155,21 @@ struct SettingsView: View {
     private var recordingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "Kayıt & Kısayollar", subtitle: "Yolculuk defteri")
+
+            Toggle(isOn: $autoDetectDrives) {
+                SettingsRow(
+                    icon: "location.circle.fill",
+                    title: "Otomatik sürüş algılama",
+                    subtitle: "Araç ~18 km/sa üstüne çıkınca kaydı başlatır, 5 dk hareketsiz kalınca bitirir",
+                    tint: Theme.accent
+                )
+            }
+            .tint(Theme.accent)
+            .onChange(of: autoDetectDrives) { _, newValue in
+                recorder.setAutoDetection(enabled: newValue)
+            }
+
+            divider
 
             Toggle(isOn: $notifyOnTripEnd) {
                 SettingsRow(

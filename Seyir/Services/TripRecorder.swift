@@ -25,6 +25,14 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var hasRequestedAlwaysThisSession = false
     private var lastHarshTimestamp = Date.distantPast
     private var lastDraftSavedAt = Date.distantPast
+    private var autoDetectedTrip = false
+    private var lastMovementAt: Date?
+    private var lastProbeLocation: CLLocation?
+    private var lastProbeDate: Date?
+    /// Otomatik başlatılan yolculuk bu süre boyunca hareketsiz kalırsa kendiliğinden biter (5 dakika).
+    private let autoStopIdleInterval: TimeInterval = 300
+    /// Otomatik başlatma eşiği: yaklaşık 18 km/sa.
+    private let autoStartSpeedMPS: Double = 5.0
 
     private let draftURL: URL
     private let draftQueue = DispatchQueue(label: "com.omer.seyir.draft", qos: .utility)
@@ -57,6 +65,36 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         authorizationStatus = manager.authorizationStatus
 
         recoverDraftIfNeeded()
+        startIdleMonitoringIfNeeded()
+    }
+
+    // MARK: Otomatik sürüş algılama
+
+    /// Ayarlar'daki "Otomatik sürüş algılama" anahtarı değiştiğinde çağrılır.
+    func setAutoDetection(enabled: Bool) {
+        if enabled {
+            if !isRecording {
+                startIdleMonitoringIfNeeded()
+            }
+        } else if !isRecording {
+            manager.stopUpdatingLocation()
+            lastProbeLocation = nil
+            lastProbeDate = nil
+        }
+        lastMessage = nil
+    }
+
+    /// Kayıt yokken düşük güçlü konum takibi: hız ~18 km/sa üstüne çıkınca kayıt otomatik başlar.
+    private func startIdleMonitoringIfNeeded() {
+        guard AppSettings.autoDetectDrives, !isRecording, isAuthorized else { return }
+        manager.stopUpdatingLocation()
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = 80
+        manager.activityType = .otherNavigation
+        manager.pausesLocationUpdatesAutomatically = true
+        manager.allowsBackgroundLocationUpdates = true
+        manager.showsBackgroundLocationIndicator = false
+        manager.startUpdatingLocation()
     }
 
     // MARK: Başlatma (uygulama içi / Kısayol URL'leri)
@@ -64,12 +102,14 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     /// Uygulama içindeki "Yolculuğu Başlat" düğmesi.
     func startManualTrip() {
         guard !isRecording else { return }
+        autoDetectedTrip = false
         startTrip(source: .manual)
     }
 
     /// `seyir://start` Kısayol adresiyle başlatılan yolculuk.
     func startTriggeredTrip() {
         guard !isRecording else { return }
+        autoDetectedTrip = false
         startTrip(source: .automatic)
     }
 
@@ -120,6 +160,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         isRecording = true
         currentSpeedKMH = 0
         lastHarshTimestamp = .distantPast
+        lastMovementAt = Date()
         lastMessage = nil
         tick = Date()
 
@@ -146,11 +187,14 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         isRecording = false
         currentSpeedKMH = 0
         pendingStartSource = nil
+        autoDetectedTrip = false
+        lastMovementAt = nil
         clearDraft()
 
         // Çok kısa / boş kayıtları çöp veri olarak kaydetme.
         guard trip.points.count >= 2, trip.distanceMeters >= 50, trip.duration >= 8 else {
             lastMessage = "Yolculuk çok kısa olduğu için kaydedilmedi (50 m altı)."
+            startIdleMonitoringIfNeeded()
             return
         }
 
@@ -158,6 +202,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         NotificationManager.shared.notifyTripFinished(trip)
         lastMessage = "Yolculuk kaydedildi: \(Formatters.km(trip.distanceMeters)) • \(Formatters.shortDuration(trip.duration))"
         geocodeTrip(id: trip.id)
+        startIdleMonitoringIfNeeded()
     }
 
     private func startLocationUpdates() {
@@ -191,6 +236,13 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     private func timerFired() {
         tick = Date()
+        if autoDetectedTrip, AppSettings.autoDetectDrives, isRecording {
+            let lastMove = lastMovementAt ?? Date()
+            if Date().timeIntervalSince(lastMove) >= autoStopIdleInterval {
+                finishActiveTrip()
+                return
+            }
+        }
         if isRecording, Date().timeIntervalSince(lastDraftSavedAt) >= 5 {
             saveDraft()
         }
@@ -214,6 +266,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             } else if status == .authorizedAlways {
                 hasRequestedAlwaysThisSession = true
             }
+            if !isRecording {
+                startIdleMonitoringIfNeeded()
+            }
         case .denied, .restricted:
             pendingStartSource = nil
             lastMessage = "Konum izni verilmedi. Yolculuk kaydı için Ayarlar > Seyir > Konum'dan izin verin."
@@ -225,7 +280,12 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard isRecording, var trip = activeTrip else { return }
+        guard isRecording, var trip = activeTrip else {
+            if !isRecording {
+                evaluateAutoStart(from: locations)
+            }
+            return
+        }
 
         var updated = false
         var latestSpeedKMH = currentSpeedKMH
@@ -287,6 +347,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
                 course: location.course >= 0 ? location.course : 0
             )
             trip.points.append(point)
+            if speedMPS > 1.5 {
+                lastMovementAt = Date()
+            }
             latestSpeedKMH = speedMPS * 3.6
             updated = true
         }
@@ -300,6 +363,38 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 
         if Date().timeIntervalSince(lastDraftSavedAt) >= 5 {
             saveDraft()
+        }
+    }
+
+    /// Kayıt yokken gelen konumlara göre sürüş başladı mı diye bakar (~18 km/sa eşiği).
+    private func evaluateAutoStart(from locations: [CLLocation]) {
+        guard AppSettings.autoDetectDrives, !isRecording else { return }
+
+        let fresh = locations.filter { location in
+            let age = -location.timestamp.timeIntervalSinceNow
+            return age >= -5 && age <= 30 && location.horizontalAccuracy >= 0 && location.horizontalAccuracy <= 100
+        }
+        guard let location = fresh.last else { return }
+
+        var speedMPS = location.speed
+        if speedMPS < 0, let previous = lastProbeLocation, let previousDate = lastProbeDate {
+            let dt = location.timestamp.timeIntervalSince(previousDate)
+            if dt >= 3, dt <= 300 {
+                speedMPS = location.distance(from: previous) / dt
+            }
+        }
+
+        lastProbeLocation = location
+        lastProbeDate = location.timestamp
+
+        guard speedMPS >= autoStartSpeedMPS else { return }
+
+        autoDetectedTrip = false
+        startTrip(source: .automatic)
+        if isRecording, activeTrip?.source == .automatic {
+            autoDetectedTrip = true
+            lastMovementAt = Date()
+            lastMessage = nil
         }
     }
 
@@ -352,6 +447,8 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             trip.endedAt = nil
             activeTrip = trip
             isRecording = true
+            autoDetectedTrip = (trip.source == .automatic)
+            lastMovementAt = Date()
             startLocationUpdates()
             startTimer()
         } else {

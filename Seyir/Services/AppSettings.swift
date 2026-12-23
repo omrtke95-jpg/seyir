@@ -1,6 +1,7 @@
 import Foundation
 
 enum SettingsKeys {
+    static let autoDetectDrives = "settings.autoDetectDrives"
     static let notifyOnTripEnd = "settings.notifyOnTripEnd"
     static let speedColoredRoute = "settings.speedColoredRoute"
     static let distanceFilter = "settings.distanceFilter"
@@ -14,11 +15,17 @@ enum SettingsKeys {
 enum AppSettings {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
+            SettingsKeys.autoDetectDrives: true,
             SettingsKeys.notifyOnTripEnd: true,
             SettingsKeys.speedColoredRoute: true,
             SettingsKeys.distanceFilter: 10.0,
             SettingsKeys.hasOnboarded: false
         ])
+    }
+
+    /// Araç hareket edince (~18 km/sa üstü) yolculuğu otomatik başlatma.
+    static var autoDetectDrives: Bool {
+        UserDefaults.standard.bool(forKey: SettingsKeys.autoDetectDrives)
     }
 
     static var notifyOnTripEnd: Bool {
