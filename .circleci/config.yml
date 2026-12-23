@@ -42,9 +42,11 @@ jobs:
             APP="build/DerivedData/Build/Products/Release-iphoneos/Seyir.app"
             test -d "$APP"
             rm -rf Payload dist
-            mkdir -p Payload dist
-            cp -R "$APP" "Payload/Seyir.app"
-            (cd Payload && zip -qry ../dist/Seyir-unsigned.ipa Seyir.app)
+            mkdir -p Payload/Seyir.app dist
+            cp -R "$APP/." "Payload/Seyir.app/"
+            # IPA kökünde mutlaka Payload/Seyir.app/... bulunmalıdır.
+            zip -qry dist/Seyir-unsigned.ipa Payload
+            unzip -l dist/Seyir-unsigned.ipa | grep -q "Payload/Seyir.app/Info.plist" || { echo "HATA: IPA yapısı geçersiz"; exit 1; }
             rm -rf Payload
             ls -lh dist
 
