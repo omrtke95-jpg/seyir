@@ -2,19 +2,15 @@
 on:
   workflow_dispatch:
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo linux ok; sw_vers || true; uname -a
-  macos14:
-    runs-on: macos-14
+  macos26:
+    runs-on: macos-26
     steps:
       - run: sw_vers; xcodebuild -version
-  macos15:
-    runs-on: macos-15
+  macos26intel:
+    runs-on: macos-26-intel
     steps:
       - run: sw_vers; xcodebuild -version
-  macos13:
-    runs-on: macos-13
+  macos15intel:
+    runs-on: macos-15-intel
     steps:
       - run: sw_vers; xcodebuild -version
