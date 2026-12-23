@@ -31,7 +31,7 @@ TARGETS = [
         "info": "Config/SeyirVideo-Info.plist",
         "entitlements": "Config/SeyirVideo.entitlements",
         "deployment": "15.0",
-        "marketing": "1.0.0",
+        "marketing": "1.1.0",
     },
 ]
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Telefon tarafındaki kontrol ekranı: CarPlay bağlantı durumu, adres gönderme ve hızlı bağlantılar.
 struct VideoHomeView: View {
     @ObservedObject private var session = CarVideoSession.shared
+    @ObservedObject private var updater = VideoUpdateService.shared
     @State private var address = ""
     @FocusState private var addressFocused: Bool
 
@@ -43,6 +44,7 @@ struct VideoHomeView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     statusCard
+                    updateCard
                     addressCard
                     quickLinksSection
                     notesCard
@@ -55,6 +57,9 @@ struct VideoHomeView: View {
         .preferredColorScheme(.dark)
         .onOpenURL { url in
             handleIncoming(url)
+        }
+        .onAppear {
+            updater.check(silent: true)
         }
     }
 
@@ -107,6 +112,110 @@ struct VideoHomeView: View {
         }
         .padding(16)
         .background(cardBackground)
+    }
+
+    private var updateCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(accent.opacity(0.14))
+                        .frame(width: 36, height: 36)
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(accent)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Uygulama Güncellemesi")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Kurulu sürüm: \(updater.currentVersion) · Uzaktan güncelleme")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(secondary)
+                }
+                Spacer(minLength: 0)
+                if case .checking = updater.state {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: accent))
+                } else {
+                    Button {
+                        updater.check()
+                    } label: {
+                        Text("Denetle")
+                            .font(.system(size: 13.5, weight: .bold))
+                            .foregroundColor(accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(accent.opacity(0.13))
+                            )
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+            updateStatus
+        }
+        .padding(16)
+        .background(cardBackground)
+    }
+
+    @ViewBuilder
+    private var updateStatus: some View {
+        switch updater.state {
+        case .idle:
+            Text("Yeni sürüm yayınlandığında açılışta otomatik denetlenir. TrollStore kuruluysa güncelleme tek dokunuşla kurulur.")
+                .font(.system(size: 13))
+                .foregroundColor(secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .checking:
+            Text("Güncellemeler denetleniyor…")
+                .font(.system(size: 13))
+                .foregroundColor(secondary)
+        case .upToDate(let current):
+            infoRow(icon: "checkmark.seal.fill", text: "Uygulama güncel (sürüm \(current)).")
+        case .failed(let message):
+            infoRow(icon: "exclamationmark.triangle.fill", text: message)
+        case .available(let release):
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(amber)
+                    Text("Yeni sürüm mevcut: \(release.version)")
+                        .font(.system(size: 14.5, weight: .bold))
+                        .foregroundColor(.white)
+                }
+                if !release.notes.isEmpty {
+                    Text(release.notes)
+                        .font(.system(size: 13))
+                        .foregroundColor(secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button {
+                    updater.install(release)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.down.app.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text("TrollStore ile Güncelle")
+                            .font(.system(size: 14.5, weight: .bold))
+                    }
+                    .foregroundColor(Color(red: 0.024, green: 0.071, blue: 0.110))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(accent)
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+                Text("TrollStore yeni IPA'yı indirip aynı uygulamanın üzerine kurar; verileriniz korunur. TrollStore yoksa GitHub sürüm sayfası açılır.")
+                    .font(.system(size: 12))
+                    .foregroundColor(tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private var addressCard: some View {
