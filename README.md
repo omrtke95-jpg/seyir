@@ -4,10 +4,12 @@ Seyir; iPhone'unuz CarPlay'e bağlandığında yolculuğu arka planda otomatik k
 haritalı özet ve tıklanabilir bildirim gönderen; haftalık/aylık/yıllık istatistikler çıkaran ve CarPlay
 ekranında şablon tabanlı bir **Tarayıcı** sunan SwiftUI uygulamasıdır (iOS 17+).
 
-> **Önemli not:** Proje Windows üzerinde hazırlandı; derleme **GitHub Actions üzerindeki macOS
-> koşucusunda (bulut)** yapılır. Ayrıntılar ve son derleme durumu için bölüm 10'a bakın. App Store'a
-> yükleme için yine de kendi Mac'inizde/Xcode'da Apple geliştirici hesabınızla imzalamanız gerekir;
-> `SeyirVideo` hedefi ise App Store dışı, TrollStore'a yönelik deneysel bir hedeftir.
+> **Önemli not:** Proje Windows üzerinde hazırlandı. `Seyir` ve `SeyirVideo` hedefleri **CircleCI'daki
+> macOS M4 Pro koşucusunda Xcode 16.4 ile imzasız olarak derlendi** (23 Aralık 2026; IPA:
+> `dist/SeyirVideo.ipa`). GitHub Actions'ın macOS koşucuları o gün kapasite nedeniyle kuyrukta kalınca
+> alternatif CI yapılandırmaları eklendi; ayrıntılar bölüm 10'da. **Fiziksel cihaz/araç testi yapılmadı**;
+> App Store'a yükleme için Apple geliştirici hesabınızla Xcode'da imzalamanız gerekir, `SeyirVideo` ise
+> App Store dışı, TrollStore'a yönelik deneysel bir hedeftir.
 
 ---
 
@@ -269,9 +271,10 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
 
 ## 8. Bilinen Sınırlamalar
 
-- Proje Windows'ta üretildi; **Xcode'da derlenip çalıştırılmadı**. Özellikle CarPlay şablon API'leri,
-  Swift 6 SDK'daki `@MainActor` izolasyon kuralları ve `MapKit`/`Charts` SwiftUI çağrıları Mac'te ilk kez
-  derlenecek. Hata çıkarsa Xcode'un önerdiği düzeltmeleri uygulamak yeterli olmalıdır.
+- Kod Windows'ta yazıldı; iki hedef de 23 Aralık 2026'da CircleCI macOS M4 Pro koşucusunda Xcode 16.4 ile
+  imzasız derlendi (ilk derlemede `AppModel.swift` içindeki `URLComponents.pathComponents` ve
+  `SeyirVideo` tarafındaki 3 derleme hatası düzeltildi). **Fiziksel cihazda/araçta CarPlay davranışı,
+  App Store imzası ve Apple incelemesi bu ortamda doğrulanamadı.**
 - CarPlay yetkisi ve App Store incelemesi (yukarıya bakın); tarayıcı şablon tabanlıdır, tam web tarayıcı
   değildir.
 - Gerçek "tam otomatik" başlatma için Kısayollar otomasyonu gerekir; iOS arka planda CarPlay
