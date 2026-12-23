@@ -285,7 +285,7 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
 ## 9. Geliştirici Notları
 
 - **Xcode projesini yeniden üretme:** `python Tools/gen_xcodeproj.py` (yalnızca Python standart kütüphanesi;
-  `Seyir.xcodeproj/project.pbxproj` ve paylaşılan şemayı yeniden yazar).
+  `Seyir.xcodeproj/project.pbxproj` ve `Seyir.xcscheme`, `SeyirVideo.xcscheme` dosyalarını yeniden yazar).
 - **İkonu yeniden üretme:** `python Tools/make_icon.py` (Pillow + numpy gerekir; çıktı
   `Seyir/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`).
 - **Yeni Swift dosyası ekleme:** Dosyayı `Seyir/` altındaki uygun klasöre koymanız yeterlidir (Xcode 16
@@ -378,23 +378,34 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
 
 - **Depo:** <https://github.com/omrtke95-jpg/seyir>. macOS koşucuları ücretsiz çalışsın diye depo
   **public** yapıldı; projede API anahtarı, sertifika veya gizli bilgi yoktur.
-- **Workflow:** `.github/workflows/ios-build.yml` (`macos-15` koşucusu, Xcode 16+). `main`'e her push'ta
-  ya da **Actions → iOS Cloud Build → Run workflow** ile tetiklenir.
-  1. `Seyir` ve `SeyirVideo` hedefleri `xcodebuild -configuration Release -sdk iphoneos
-     -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` ile derlenir (Apple imzası gerekmez).
-  2. `SeyirVideo.app/SeyirVideo` ikilisine Procursus `ldid` ile `Config/SeyirVideo.entitlements` gömülür,
+- **Workflow'lar:** `.github/workflows/auto-build.yml` (**Cloud Build (auto-retry)**) ve
+  `.github/workflows/ios-build.yml` (**iOS Cloud Build**).
+  1. `auto-build.yml` bir `ubuntu-latest` koşucusunda başlar; `ios-build.yml`'i dönüşümlü macOS runner
+     etiketleriyle (`macos-15`, `macos-26`, `macos-15-intel`, `macos-26-intel`, `xcode-27`) aynı anda
+     tetikler. macOS işi 0 adımla iptal edilirse (koşucu alınamadıysa) yeni tur dener; başarılı ilk
+     derlemenin `seyir-cloud-build` artifact'ını indirip kendi çalışmasına yükler.
+  2. `ios-build.yml` (workflow_dispatch, `runner` girdisi): `Seyir` ve `SeyirVideo` hedeflerini
+     `xcodebuild -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
+     CODE_SIGNING_ALLOWED=NO` ile Apple imzası olmadan derler.
+  3. `SeyirVideo.app/SeyirVideo` ikilisine Procursus `ldid` ile `Config/SeyirVideo.entitlements` gömülür,
      `dist/SeyirVideo.ipa` paketlenir. `Seyir` hedefi de `dist/Seyir-unsigned.ipa` olarak paketlenir (bu
      yalnızca derleme kanıtıdır; App Store/cihaz için Xcode'da kendi ekibinizle imzalanmalıdır).
-  3. İki IPA `seyir-cloud-build` artifact'ına yüklenir.
+  4. Başarılı çalışmanın artifact'ı **`seyir-cloud-build`** içinde iki IPA bulunur.
 - **Yerelden komutlar (Windows PowerShell, `gh` CLI):**
   ```powershell
-  gh workflow run ios-build.yml -R omrtke95-jpg/seyir --ref main
+  # Önerilen: macOS koşucu bulunana kadar otomatik yeniden dener, IPA'yı artifact olarak yükler
+  gh workflow run auto-build.yml -R omrtke95-jpg/seyir --ref main -f rounds=10
   gh run watch -R omrtke95-jpg/seyir
   gh run download -R omrtke95-jpg/seyir -n seyir-cloud-build -D dist
+
+  # Tek seferlik, belirli bir runner etiketiyle (örn. macos-26-intel)
+  gh workflow run ios-build.yml -R omrtke95-jpg/seyir --ref main -f runner=macos-26-intel
   ```
-- **Koşucu kapasitesi:** GitHub'ın macOS hosted koşucularında 2026 sonunda yaşanan kapasite sıkışıklığı
-  nedeniyle iş bir süre `queued` kalıp ~15 dakika sonra "runner alınamadı" diye iptal edilebilir. Bu
-  workflow'dan/koddan bağımsızdır; workflow'u yeniden tetiklemek gerekir. Linux koşucuları etkilenmez.
-- **Elle derleme (Apple Silicon Intel Mac):** `xcodebuild` komutları workflow'dakiyle aynıdır; `ldid`
-  yerine `brew install ldid-procursus` kullanılabilir. Xcode 16'dan eski Xcode için `xcodegen generate`
-  `project.yml` dosyasından iki hedefli projeyi üretir.
+- **Koşucu kapasitesi:** GitHub'ın macOS hosted koşucularında 2026 sonunda yaşanan kapasite/edinme
+  sorunu nedeniyle macOS işleri bir süre `queued` kalıp ~15 dakika sonra 0 adımla iptal edilebilir
+  (`actions/runner-images#15291`). Linux koşucuları etkilenmez; bu yüzden `auto-build.yml` ubuntu
+  üzerinde çalışıp macOS derlemesini otomatik tekrar dener. Sorun sürerse `rounds` değerini artırın veya
+  `labels` girdisiyle farklı etiketler verin (`xcode-27 macos-26-intel ...`).
+- **Elle derleme (Apple Silicon veya Intel Mac):** `xcodebuild` komutları workflow'dakiyle aynıdır;
+  `ldid` için `brew install ldid-procursus` veya Procursus'un `ldid_macosx_*` ikilisi kullanılabilir.
+  Xcode 16'dan eski Xcode için `xcodegen generate` `project.yml` dosyasından iki hedefli projeyi üretir.

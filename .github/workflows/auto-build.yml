@@ -15,7 +15,7 @@ on:
         type: string
       labels:
         description: "Boşlukla ayrılmış runner etiketleri"
-        default: "macos-15 macos-26 macos-15-intel macos-26-intel"
+        default: "xcode-27 macos-15 macos-26 macos-15-intel macos-26-intel"
         required: false
         type: string
 
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -uo pipefail
           MAX_ROUNDS="${MAX_ROUNDS:-10}"
-          LABELS="${LABELS:-macos-15 macos-26 macos-15-intel macos-26-intel}"
+          LABELS="${LABELS:-xcode-27 macos-15 macos-26 macos-15-intel macos-26-intel}"
           mkdir -p dist
           round=1
 
@@ -75,8 +75,9 @@ jobs:
                   break
                 fi
                 steps="$(gh run view "$id" --repo "$REPO" --json jobs --jq '[.jobs[].steps | length] | add // 0' 2>/dev/null || echo 0)"
-                if [ "$conclusion" = "cancelled" ] && [ "${steps:-0}" = "0" ]; then
-                  echo "  run $id: macOS koşucu alınamadı (0 adım) — tur tekrar edilecek"
+                if [ "${steps:-0}" = "0" ]; then
+                  # Runner hiç atanmamış: GitHub bunu bazen "cancelled", bazen "failure" olarak işaretliyor.
+                  echo "  run $id: macOS koşucu alınamadı (0 adım, conclusion=$conclusion) — tur tekrar edilecek"
                 else
                   echo "  run $id: DERLEME HATASI (conclusion=$conclusion, adım=$steps). Başarısız adım günlükleri:"
                   gh run view "$id" --repo "$REPO" --log-failed 2>&1 | tail -n 160 || true
