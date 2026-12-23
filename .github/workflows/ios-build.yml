@@ -2,16 +2,20 @@ name: iOS Cloud Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
+    inputs:
+      runner:
+        description: "macOS runner etiketi (macos-15, macos-26, macos-15-intel, macos-26-intel)"
+        default: "macos-15"
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Xcode bulut derlemesi (Seyir + SeyirVideo)
-    runs-on: macos-15
+    name: Xcode derlemesi (${{ inputs.runner || 'macos-15' }})
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 40
     steps:
       - name: Depoyu al
@@ -20,22 +24,22 @@ jobs:
       - name: Araç zinciri bilgisi
         run: |
           sw_vers
+          uname -m
           xcodebuild -version
           xcrun swift --version
 
       - name: ldid (Procursus) kur
         run: |
           set -euo pipefail
-          if ! command -v ldid >/dev/null 2>&1; then
-            brew install ldid-procursus || true
-          fi
-          if ! command -v ldid >/dev/null 2>&1; then
-            mkdir -p "$RUNNER_TEMP/ldid-bin"
-            curl -fsSL -o "$RUNNER_TEMP/ldid-bin/ldid" \
-              "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_arm64"
+          if [ "$(uname -m)" = "arm64" ]; then LDID_ARCH="arm64"; else LDID_ARCH="x86_64"; fi
+          mkdir -p "$RUNNER_TEMP/ldid-bin"
+          if curl -fsSL -o "$RUNNER_TEMP/ldid-bin/ldid" \
+              "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_${LDID_ARCH}"; then
             chmod +x "$RUNNER_TEMP/ldid-bin/ldid"
             echo "$RUNNER_TEMP/ldid-bin" >> "$GITHUB_PATH"
             export PATH="$RUNNER_TEMP/ldid-bin:$PATH"
+          else
+            brew install ldid-procursus
           fi
           command -v ldid
           ldid 2>&1 | head -n 2 || true
@@ -110,6 +114,6 @@ jobs:
           echo "Seyir derlemesi: ${{ steps.build_seyir.outcome }}"
           echo "SeyirVideo derlemesi: ${{ steps.build_video.outcome }}"
           if [ "${{ steps.build_seyir.outcome }}" != "success" ] || [ "${{ steps.build_video.outcome }}" != "success" ]; then
-            echo "En az bir hedef derlenemedi. Günlükler için: gh run view --log-failed"
+            echo "En az bir hedef derlenemedi."
             exit 1
           fi

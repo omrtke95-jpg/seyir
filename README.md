@@ -4,10 +4,10 @@ Seyir; iPhone'unuz CarPlay'e bağlandığında yolculuğu arka planda otomatik k
 haritalı özet ve tıklanabilir bildirim gönderen; haftalık/aylık/yıllık istatistikler çıkaran ve CarPlay
 ekranında şablon tabanlı bir **Tarayıcı** sunan SwiftUI uygulamasıdır (iOS 17+).
 
-> **Önemli not:** Bu proje Windows üzerinde hazırlandı. Bu ortamda macOS, Xcode veya Swift derleyicisi
-> bulunmadığından **derleme burada doğrulanamadı**. Kod ve proje dosyaları Xcode 16+ biçimine göre elle
-> hazırlandı; ilk derlemede Xcode'da küçük uyarı/hatalar çıkarsa düzeltmek gerekebilir. Aşağıdaki adımlar
-> bir Mac içindir.
+> **Önemli not:** Proje Windows üzerinde hazırlandı; derleme **GitHub Actions üzerindeki macOS
+> koşucusunda (bulut)** yapılır. Ayrıntılar ve son derleme durumu için bölüm 10'a bakın. App Store'a
+> yükleme için yine de kendi Mac'inizde/Xcode'da Apple geliştirici hesabınızla imzalamanız gerekir;
+> `SeyirVideo` hedefi ise App Store dışı, TrollStore'a yönelik deneysel bir hedeftir.
 
 ---
 
@@ -42,15 +42,18 @@ ekranında şablon tabanlı bir **Tarayıcı** sunan SwiftUI uygulamasıdır (iO
 
 ```
 Seyir/
-├── Seyir.xcodeproj/            Xcode 16 projesi (objectVersion 77, senkronize klasör)
-│   └── xcshareddata/xcschemes/Seyir.xcscheme
-├── project.yml                 XcodeGen alternatifi (Xcode 15 ve altı için)
+├── .github/workflows/ios-build.yml   GitHub Actions bulut derlemesi (macOS runner → imzasız derleme + IPA)
+├── Seyir.xcodeproj/            Xcode 16 projesi (objectVersion 77, senkronize klasörler)
+│   └── xcshareddata/xcschemes/  Seyir.xcscheme, SeyirVideo.xcscheme
+├── project.yml                 XcodeGen alternatifi (Xcode 15 ve altı için; iki hedef)
 ├── Config/
-│   ├── Info.plist              Konum/bildirim metinleri, CarPlay sahnesi, URL şeması, REMOTE_CONFIG_URL
-│   └── Seyir.entitlements      com.apple.developer.carplay-maps
+│   ├── Info.plist              (Seyir) Konum/bildirim metinleri, CarPlay sahnesi, URL şeması, REMOTE_CONFIG_URL
+│   ├── Seyir.entitlements      (Seyir) com.apple.developer.carplay-maps
+│   ├── SeyirVideo-Info.plist   (SeyirVideo) Stark CarPlay sahnesi, ses arka plan modu, seyirvideo:// URL şeması
+│   └── SeyirVideo.entitlements (SeyirVideo) SBStarkCapable + özel yetkiler; yalnızca ldid/TrollStore imzasıyla
 ├── RemoteConfig/
 │   └── remote-config.example.json   Sunucuya koyabileceğiniz örnek (duyuru + 1.1.0 güncellemesi)
-├── Seyir/                      Senkronize kaynak klasörü (Xcode bu klasörü otomatik dahil eder)
+├── Seyir/                      (Seyir hedefi) Senkronize kaynak klasörü
 │   ├── SeyirApp.swift, AppDelegate.swift, AppModel.swift
 │   ├── Models/                 Trip.swift, TripStats.swift
 │   ├── Services/               TripRecorder, TripStore, CarPlaySession, NotificationManager,
@@ -64,9 +67,18 @@ Seyir/
 │       ├── Assets.xcassets     AppIcon, AccentColor, LaunchBackground
 │       ├── remote-config.json  Gömülü yedek yapılandırma
 │       └── PrivacyInfo.xcprivacy
+├── SeyirVideo/                 (SeyirVideo hedefi — App Store dışı, deneysel TrollStore uygulaması)
+│   ├── SeyirVideoApp.swift, VideoCarPlaySceneDelegate.swift
+│   ├── VideoCarPlayController.swift   CarPlay penceresinde tam ekran WKWebView + araç çubuğu + hata ekranı
+│   ├── CarKeyboardView.swift          CarPlay ekran klavyesi (Türkçe Q + semboller)
+│   ├── CarVideoSession.swift          Telefon ↔ CarPlay köprüsü, adres/arama çözümleme
+│   ├── VideoRuntime.swift             Ses oturumu (.playback / .moviePlayback) + ekran uyanıklığı
+│   ├── VideoHomeView.swift            Telefon kontrol ekranı (durum, adres gönderme, hızlı bağlantılar)
+│   ├── Assets.xcassets         AppIcon, AccentColor, LaunchBackground
+│   └── Resources/              start.html (başlangıç sayfası), CarPlayIcon120x120.png, CarPlayIcon180x180.png
 ├── Tools/
 │   ├── make_icon.py            Uygulama ikonunu yeniden üretir (Pillow + numpy)
-│   └── gen_xcodeproj.py        project.pbxproj + paylaşılan şemayı yeniden üretir
+│   └── gen_xcodeproj.py        project.pbxproj + iki paylaşılan şemayı yeniden üretir
 └── .gitignore
 ```
 
@@ -283,3 +295,106 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
   sahne delegesi yöntemleri uygulanmıştır; CarPlay uygulama türünüze göre doğru olanı çağırır.
 - **Güvenlik:** Sürücüyken telefonla etkileşime girmeyin; CarPlay testlerini yalnızca uygun koşullarda
   (park hâlinde veya simülatörde) yapın.
+
+---
+
+## 10. SeyirVideo — TrollStore ile deneysel CarPlay video hedefi
+
+> **Uyarı:** Bu hedef App Store'a gönderilemez. Yalnızca **TrollStore** kurulu, desteklenen iOS
+> sürümündeki (iOS 15.0–16.6.1, 16.7 RC 20H18 veya 17.0) iPhone'larda `SeyirVideo.ipa` olarak yüklenir.
+> iOS 17.0.1 ve sonrasında TrollStore çalışmadığı için bu IPA kurulamaz. Yalnızca park hâlinde veya
+> yolcu için kullanın.
+
+### Nasıl çalışır?
+
+- App Store'daki şablon CarPlay akışı yerine **stark (şablon dışı) pencere** kullanır:
+  `Config/SeyirVideo-Info.plist` içinde `UIWindowSceneSessionRoleCarPlay` sahnesi
+  `VideoCarPlaySceneDelegate`'e bağlanır; bu delege `UIWindowSceneDelegate` olarak kendi `UIWindow`'unu
+  oluşturur ve içine tam ekran `WKWebView` tabanlı `VideoCarPlayController`'ı koyar.
+- Bunun çalışması için `Config/SeyirVideo.entitlements` içindeki **`SBStarkCapable`** ve özel yetkiler
+  (`com.apple.runningboard.assertions.webkit`, `com.apple.multitasking.systemappassertions`,
+  `com.apple.private.security.no-container` vb.) gerekir. Bu yetkiler Apple'dan alınamaz; GitHub Actions
+  derlemesinde `ldid -SConfig/SeyirVideo.entitlements` ile ikiliye gömülür ve TrollStore'un imza
+  denetimini atlaması sayesinde cihazda çalışır. Bu yöntem CarTube (iOS 14–15.4.1, WKWebView + YouTube)
+  ve CarMovie (`SBStarkCapable` + AVPlayer) projelerinin kaynak/ikilileri incelenerek uygulanmıştır.
+- **Web görüntüleme:** Kalıcı çerez/`localStorage` (girişler hatırlanır), mobil Safari User-Agent,
+  `allowsInlineMediaPlayback`, `mediaTypesRequiringUserActionForPlayback = []`; `target="_blank"` ve
+  `window.open` aynı pencerede açılır. `http/https/file/about` dışındaki şemalar (`youtube://`,
+  `snssdk...`, `tel:`, `mailto:`) engellenir.
+- **Ses ve ekran:** `AVAudioSession` `.playback` / `.moviePlayback`, `UIBackgroundModes: audio` ve
+  CarPlay sahnesi açıkken `isIdleTimerDisabled = true`. Böylece video sesi arka planda ve iPhone ekranı
+  kilitlenmeden devam eder.
+- **Ekran klavyesi:** CarPlay penceresine sistem klavyesi gelmediği için `CarKeyboardView` (Türkçe Q,
+  `ğüşiöçı`, büyük harf, sembol sayfası, `.com`, `boşluk`, `Git`) SwiftUI ile çizilir. Odaklanan alana
+  yazma önce `WKWebView`'ın `_simulateTextEntered:` seçicisiyle denenir; yoksa JS
+  `document.execCommand('insertText', …)` yedeğine düşer. Silme JS `execCommand('delete')`, `Git` ise
+  `form.requestSubmit()` (yoksa Enter tuş olayı) gönderir. Odak değişimleri sayfaya enjekte edilen
+  `keyboardHookScript` ile dinlenir.
+- **Araç çubuğu:** Üstte geri, ileri, yenile, ana sayfa, klavye düğmeleri, sağda site adı, altta ince
+  ilerleme çubuğu; hata durumunda "Tekrar Dene / Ana Sayfa" ekranı.
+- **Başlangıç sayfası (`Resources/start.html`):** Koyu tema; adres/arama kutusu + `Git`; YouTube
+  (`m.youtube.com`), TikTok, Netflix, Google, Vikipedi, MGM hava durumu kutuları.
+- **Telefon tarafı (`VideoHomeView`):** CarPlay bağlantı durumu, adres yazıp "CarPlay'de Aç", aynı hızlı
+  bağlantılar ve sınırlama notları. `seyirvideo://open?url=<yüzde-kodlu-adres>` URL şeması ve Kısayollar →
+  "URL'yi Aç" ile de adres gönderilebilir.
+
+### Kurulum (Mac gerekmez)
+
+1. Derlenmiş IPA'yı indirin: GitHub → `omrtke95-jpg/seyir` → **Actions → iOS Cloud Build** → en son
+   başarılı çalışma → artifact **`seyir-cloud-build`** → `SeyirVideo.ipa` (yerel kopya: `dist/SeyirVideo.ipa`).
+2. IPA'yı iPhone'a aktarın (AirDrop, iCloud Drive veya Dosyalar).
+3. **TrollStore → + → `SeyirVideo.ipa` → Install** (TrollStore kalıcı imzalar; 7 günlük sertifika gerekmez).
+4. iPhone'da **Seyir Video** uygulamasını açıp durum kartının "CarPlay bağlı" olmasını bekleyin; adres
+   yazıp "CarPlay'de Aç" ile de gönderebilirsiniz.
+5. Araca bağlanınca CarPlay ana ekranında **Seyir Video** simgesine dokunun. Başlangıç sayfası gelir;
+   adres kutusuna dokunun, ekran klavyesiyle yazıp **Git**'e dokunun.
+
+### Dürüst sınırlar
+
+- **YouTube:** `m.youtube.com` WKWebView'da genellikle açılır ve video oynatır; ancak Google'ın "uygulamada
+  aç" ekranları, oturum/bot kontrolleri veya site değişiklikleri akışı bozabilir. (CarTube'un kullandığı
+  `youtube.com/embed/<id>` yaklaşımı bu genel tarayıcıdan daha dayanıklıdır ama bu sürüme eklenmedi.)
+- **TikTok:** Mobil web sitesi açılabilir; giriş doğrulaması, captcha veya video oynatıcı sürüme göre
+  değişebilir. TikTok/Netflix'in kendi uygulamalarını CarPlay'e taşımaz.
+- **Netflix:** `WKWebView` içinde FairPlay DRM oynatma güvenilir değildir; Netflix web oynatıcı büyük
+  olasılıkla "desteklenmeyen tarayıcı" verir. Netflix, Disney+, Prime Video gibi DRM'li servisleri araç
+  ekranında göstermenin bilinen yolları jailbreak'li **CarBridge** veya Android çalıştıran **AI box /
+  dongle**'lardır; bu proje onları içermez.
+- **Cihazda test edilmedi:** Kod yalnızca GitHub Actions'ta derlendi; CarPlay'in gerçek bir araçta stark
+  pencereyi nasıl açacağı (iOS sürümü, araç ünitesi, ekran boyutu) sahada doğrulanmalıdır. Topluluk
+  raporlarına göre bu yöntem iOS 14–16'da çalışır, iOS 17.0'da kısmen çalışır; iOS 17.0.1+ zaten
+  TrollStore desteklemez.
+- **Özel seçici yedeği:** `_simulateTextEntered:` bir iOS sürümünde kaldırılırsa JS yedeği React tabanlı
+  sitelerde (ör. TikTok arama alanı) metni uygulamaya bazen işlemeyebilir.
+- **Dağıtım/uyarı:** Bu bir App Store dışı yöntemdir; Apple'ın geliştirici şartlarına aykırı olabilir,
+  üçüncü taraf sitelerin (YouTube, TikTok, Netflix) hizmet şartlarını etkileyebilir. `SBStarkCapable`
+  gibi özel yetkiler güvenlik riski taşır; yalnızca kendi cihazınızda, güvendiğiniz kodu test edin.
+  Sürüş sırasında ekranla etkileşim yasalara aykırıdır ve tehlikelidir; yalnızca park hâlinde veya yolcu
+  için kullanın.
+- **Seyir (App Store hedefi):** Bu deneysel hedeften etkilenmez; hâlâ `com.omer.seyir` kimliğiyle,
+  `carplay-maps` yetkisi ve şablon arayüzüyle ayrı bir hedef olarak derlenir.
+
+### GitHub Actions bulut derlemesi
+
+- **Depo:** <https://github.com/omrtke95-jpg/seyir>. macOS koşucuları ücretsiz çalışsın diye depo
+  **public** yapıldı; projede API anahtarı, sertifika veya gizli bilgi yoktur.
+- **Workflow:** `.github/workflows/ios-build.yml` (`macos-15` koşucusu, Xcode 16+). `main`'e her push'ta
+  ya da **Actions → iOS Cloud Build → Run workflow** ile tetiklenir.
+  1. `Seyir` ve `SeyirVideo` hedefleri `xcodebuild -configuration Release -sdk iphoneos
+     -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` ile derlenir (Apple imzası gerekmez).
+  2. `SeyirVideo.app/SeyirVideo` ikilisine Procursus `ldid` ile `Config/SeyirVideo.entitlements` gömülür,
+     `dist/SeyirVideo.ipa` paketlenir. `Seyir` hedefi de `dist/Seyir-unsigned.ipa` olarak paketlenir (bu
+     yalnızca derleme kanıtıdır; App Store/cihaz için Xcode'da kendi ekibinizle imzalanmalıdır).
+  3. İki IPA `seyir-cloud-build` artifact'ına yüklenir.
+- **Yerelden komutlar (Windows PowerShell, `gh` CLI):**
+  ```powershell
+  gh workflow run ios-build.yml -R omrtke95-jpg/seyir --ref main
+  gh run watch -R omrtke95-jpg/seyir
+  gh run download -R omrtke95-jpg/seyir -n seyir-cloud-build -D dist
+  ```
+- **Koşucu kapasitesi:** GitHub'ın macOS hosted koşucularında 2026 sonunda yaşanan kapasite sıkışıklığı
+  nedeniyle iş bir süre `queued` kalıp ~15 dakika sonra "runner alınamadı" diye iptal edilebilir. Bu
+  workflow'dan/koddan bağımsızdır; workflow'u yeniden tetiklemek gerekir. Linux koşucuları etkilenmez.
+- **Elle derleme (Apple Silicon Intel Mac):** `xcodebuild` komutları workflow'dakiyle aynıdır; `ldid`
+  yerine `brew install ldid-procursus` kullanılabilir. Xcode 16'dan eski Xcode için `xcodegen generate`
+  `project.yml` dosyasından iki hedefli projeyi üretir.
