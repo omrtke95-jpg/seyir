@@ -33,7 +33,7 @@ final class AppModel: ObservableObject {
     func handle(url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let host = components.host?.lowercased() ?? ""
-        let parts = components.pathComponents.filter { $0 != "/" }.map { $0.lowercased() }
+        let parts = components.path.split(separator: "/").map { $0.lowercased() }
 
         switch host {
         case "carplay":

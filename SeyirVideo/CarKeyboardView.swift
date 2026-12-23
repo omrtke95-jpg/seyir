@@ -169,19 +169,30 @@ struct CarKeyboardView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.system(size: title.count > 1 ? 17 : 21, weight: style == .accent ? .heavy : .semibold, design: .rounded))
-                .foregroundColor(style.foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
-                .frame(maxWidth: width == nil ? .infinity : nil)
-                .frame(width: width, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(style.background)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            Group {
+                if let width = width {
+                    keyText(title: title, style: style)
+                        .frame(width: width)
+                        .frame(maxHeight: .infinity)
+                } else {
+                    keyText(title: title, style: style)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(style.background)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(KeyButtonStyle())
+    }
+
+    private func keyText(title: String, style: KeyStyle) -> some View {
+        Text(title)
+            .font(.system(size: title.count > 1 ? 17 : 21, weight: style == .accent ? .heavy : .semibold, design: .rounded))
+            .foregroundColor(style.foreground)
+            .lineLimit(1)
+            .minimumScaleFactor(0.55)
     }
 }

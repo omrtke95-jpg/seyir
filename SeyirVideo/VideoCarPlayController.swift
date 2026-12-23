@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import WebKit
 
 /// CarPlay ekranında tam ekran çalışan WKWebView tabanlı tarayıcı + video oynatıcı.
