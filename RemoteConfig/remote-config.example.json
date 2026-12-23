@@ -1,0 +1,18 @@
+{
+  "configVersion": 2,
+  "latestVersion": "1.1.0",
+  "minSupportedVersion": "1.0.0",
+  "updateMessage": "Yeni sürümde haftalık hedef takibi ve tarayıcı iyileştirmeleri var. Güncellemek için App Store'u açın.",
+  "appStoreURL": "https://apps.apple.com/tr/app/seyir/id0000000000",
+  "announcement": "Bu bir örnek duyurudur: Uygulama açılışta bu JSON'u okur, duyuruyu gösterir ve sürüm karşılaştırması yapar. Duyuruyu kapatınca aynı announcementID tekrar gösterilmez.",
+  "announcementID": "ornek-duyuru-2",
+  "browserEnabled": true,
+  "carPlayRecordingEnabled": true,
+  "browserQuickLinks": [
+    { "title": "Vikipedi", "url": "https://tr.m.wikipedia.org" },
+    { "title": "Meteoroloji", "url": "https://www.mgm.gov.tr" },
+    { "title": "Hacker News", "url": "https://news.ycombinator.com" },
+    { "title": "Sözlük", "url": "https://sozluk.gov.tr" }
+  ],
+  "weeklyGoalKm": 200
+}
