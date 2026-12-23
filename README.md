@@ -43,6 +43,9 @@ ekranında şablon tabanlı bir **Tarayıcı** sunan SwiftUI uygulamasıdır (iO
 ```
 Seyir/
 ├── .github/workflows/ios-build.yml   GitHub Actions bulut derlemesi (macOS runner → imzasız derleme + IPA)
+├── .github/workflows/auto-build.yml  macOS koşucu alınamazsa derlemeyi otomatik yeniden dener
+├── .circleci/config.yml        CircleCI alternatifi (ücretsiz macOS M4 Pro planı, imzasız IPA)
+├── codemagic.yaml              Codemagic alternatifi (ücretsiz Mac mini M2 dakikaları, imzasız IPA)
 ├── Seyir.xcodeproj/            Xcode 16 projesi (objectVersion 77, senkronize klasörler)
 │   └── xcshareddata/xcschemes/  Seyir.xcscheme, SeyirVideo.xcscheme
 ├── project.yml                 XcodeGen alternatifi (Xcode 15 ve altı için; iki hedef)
@@ -409,3 +412,31 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
 - **Elle derleme (Apple Silicon veya Intel Mac):** `xcodebuild` komutları workflow'dakiyle aynıdır;
   `ldid` için `brew install ldid-procursus` veya Procursus'un `ldid_macosx_*` ikilisi kullanılabilir.
   Xcode 16'dan eski Xcode için `xcodegen generate` `project.yml` dosyasından iki hedefli projeyi üretir.
+
+### Alternatif bulut CI'lar (Mac gerekmez)
+
+GitHub'ın macOS koşucuları kuyrukta kaldığında aynı işi yapabilecek iki alternatif servis için hazır
+yapılandırma depoda bulunur. Her ikisi de **GitHub hesabıyla ücretsiz giriş** ister ve Apple imzası
+kullanmaz; üretilen IPA'lar GitHub'dakilerle birebir aynıdır (ldid ile `SBStarkCapable` gömülü).
+
+- **CircleCI (önerilen alternatif):** `.circleci/config.yml`. Free planda ayda **30.000 kredi** vardır;
+  `m4pro.medium` (M4 Pro, 6 vCPU, 28 GB RAM) dakikası 200 kredi olduğundan yaklaşık **150 macOS
+  dakikası/ay** bedavadır. Yapılandırma `xcode: 16.4.0` imajı ve `m4pro.medium` kullanır.
+  1. <https://app.circleci.com> → **GitHub ile giriş** (omrtke95-jpg hesabı) → GitHub'a CircleCI erişimini onayla.
+  2. **Projects** → `omrtke95-jpg/seyir` → **Set Up Project** → **Use existing config** (`.circleci/config.yml`)
+     → **Run pipeline** (`main` dalı).
+  3. Derleme bitince **Artifacts → ipa** altından `SeyirVideo.ipa` ve `Seyir-unsigned.ipa` indirilir.
+- **Codemagic:** `codemagic.yaml`. Kişisel ücretsiz planda (16 Aralık 2026'dan itibaren) ayda **250 Mac
+  mini M2 dakikası**, 1 eşzamanlı derleme vardır. Codemagic 15 Aralık 2026 blogunda M2 kuyruklarının
+  uzun olduğunu duyurmuştur; yine de denenebilir.
+  1. <https://codemagic.io> → **GitHub ile giriş** → **Add application** → `omrtke95-jpg/seyir`.
+  2. `codemagic.yaml` otomatik algılanır → **Start new build** → workflow **Seyir Cloud Build (unsigned)**.
+  3. Derleme bitince **Artifacts → ipa** → `SeyirVideo.ipa`.
+- Hesap girişi oturum bilgisi gerektirdiğinden bu adım kullanıcı tarafından yapılmalıdır; GitHub'daki
+  `auto-build.yml` otomatik tekrar denemesi ise bu sırada arka planda çalışmaya devam eder. İki
+  alternatifte de Xcode `16.4` seçilidir; ilgili servis bu sürümü kaldırdıysa `latest` (veya mevcut bir
+  16+/26+/27+ sürümü) yazmak yeterlidir.
+- **Kapasite notu (Aralık 2026):** GitHub'da sorun geçici bir kesinti değil, kullanım artışına bağlı
+  süregelen bir macOS kapasite darlığıdır (GitHub çalışanı 13 Aralık 2026'da yeni Mac kapasitesinin Ocak ayında
+  geleceğini, normalleşmenin Ocak–Şubat'ı bulacağını belirtmiştir: `orgs/community/discussions/211885`).
+  Bu yüzden alternatif servisler kısa vadede daha hızlı sonuç verebilir.
