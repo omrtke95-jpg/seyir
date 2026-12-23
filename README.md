@@ -5,11 +5,13 @@ haritalı özet ve tıklanabilir bildirim gönderen; haftalık/aylık/yıllık i
 ekranında şablon tabanlı bir **Tarayıcı** sunan SwiftUI uygulamasıdır (iOS 17+).
 
 > **Önemli not:** Proje Windows üzerinde hazırlandı. `Seyir` ve `SeyirVideo` hedefleri **CircleCI'daki
-> macOS M4 Pro koşucusunda Xcode 16.4 ile imzasız olarak derlendi** (23 Aralık 2026; IPA:
-> `dist/SeyirVideo.ipa`). GitHub Actions'ın macOS koşucuları o gün kapasite nedeniyle kuyrukta kalınca
-> alternatif CI yapılandırmaları eklendi; ayrıntılar bölüm 10'da. **Fiziksel cihaz/araç testi yapılmadı**;
-> App Store'a yükleme için Apple geliştirici hesabınızla Xcode'da imzalamanız gerekir, `SeyirVideo` ise
-> App Store dışı, TrollStore'a yönelik deneysel bir hedeftir.
+> macOS M4 Pro koşucusunda Xcode 16.4 ile imzasız olarak derlendi** (23 Aralık 2026). Güncel sürüm
+> **SeyirVideo 1.1.0**: `dist/SeyirVideo.ipa` ya da GitHub Releases
+> [`video-v1.1.0`](https://github.com/omrtke95-jpg/seyir/releases/tag/video-v1.1.0); içinde GitHub Releases
+> üzerinden uzaktan güncelleme denetleyicisi vardır (bölüm 10). GitHub Actions'ın macOS koşucuları o gün
+> kapasite nedeniyle kuyrukta kalınca alternatif CI yapılandırmaları eklendi. **Fiziksel cihaz/araç testi
+> yapılmadı**; App Store'a yükleme için Apple geliştirici hesabınızla Xcode'da imzalamanız gerekir,
+> `SeyirVideo` ise App Store dışı, TrollStore'a yönelik deneysel bir hedeftir.
 
 ---
 
@@ -78,7 +80,8 @@ Seyir/
 │   ├── CarKeyboardView.swift          CarPlay ekran klavyesi (Türkçe Q + semboller)
 │   ├── CarVideoSession.swift          Telefon ↔ CarPlay köprüsü, adres/arama çözümleme
 │   ├── VideoRuntime.swift             Ses oturumu (.playback / .moviePlayback) + ekran uyanıklığı
-│   ├── VideoHomeView.swift            Telefon kontrol ekranı (durum, adres gönderme, hızlı bağlantılar)
+│   ├── VideoUpdateService.swift       Uzaktan güncelleme: GitHub Releases denetimi + TrollStore kurulumu
+│   └── VideoHomeView.swift            Telefon kontrol ekranı (durum, güncelleme, adres gönderme, hızlı bağlantılar)
 │   ├── Assets.xcassets         AppIcon, AccentColor, LaunchBackground
 │   └── Resources/              start.html (başlangıç sayfası), CarPlayIcon120x120.png, CarPlayIcon180x180.png
 ├── Tools/
@@ -379,6 +382,30 @@ Test için yerel ağdan da servis edebilirsiniz (simülatör): `python -m http.s
   için kullanın.
 - **Seyir (App Store hedefi):** Bu deneysel hedeften etkilenmez; hâlâ `com.omer.seyir` kimliğiyle,
   `carplay-maps` yetkisi ve şablon arayüzüyle ayrı bir hedef olarak derlenir.
+
+### Uzaktan güncelleme (SeyirVideo 1.1.0+)
+
+- Telefon ekranındaki **Uygulama Güncellemesi** kartı, uygulama açılışta
+  `https://api.github.com/repos/omrtke95-jpg/seyir/releases/latest` adresini sorgular. `video-vX.Y.Z`
+  etiketli en son sürüm, kurulu `CFBundleShortVersionString` değerinden yeniyse sürüm notlarıyla birlikte
+  **TrollStore ile Güncelle** düğmesi görünür.
+- Düğme, TrollStore'un `apple-magnifier://install?url=<SeyirVideo.ipa adresi>` şemasını açar
+  (`LSApplicationQueriesSchemes` içinde `apple-magnifier` kayıtlıdır). TrollStore yeni IPA'yı indirip aynı
+  bundle kimliğinin (`com.omer.seyir.video`) üzerine kurar; **uygulama verileri korunur**. TrollStore yoksa
+  veya şema açılmazsa sürümün GitHub sayfası Safari'de açılır.
+- **Sınırlar:** iOS, uygulamaların arka planda kendi kendine IPA kurmasına izin vermez; bu yüzden güncelleme
+  sessiz değildir, TrollStore kurulum ekranında kullanıcı onayıyla tamamlanır. Uygulama hiç açılmıyorsa
+  (ör. açılışta çöküyorsa) kart çalışmaz; bu durumda
+  [Releases](https://github.com/omrtke95-jpg/seyir/releases) sayfasından en son `SeyirVideo.ipa` indirilip
+  TrollStore ile üzerine kurulur, veriler yine korunur. GitHub API'si anahtarsız saatte 60 istek/IP ile
+  sınırlıdır; manuel **Denetle** düğmesi bu sınırı aşarsa geçici olarak hata gösterebilir.
+- **Yeni sürüm yayınlama (bakım):** `Tools/gen_xcodeproj.py` içindeki `SeyirVideo` `marketing` değeri
+  (ve `project.yml`) artırılır → `python Tools/gen_xcodeproj.py` → commit/push → CircleCI derlemesi
+  tamamlanınca `dist/SeyirVideo.ipa` indirilir →
+  `gh release create video-vX.Y.Z dist/SeyirVideo.ipa ...` ile yeni GitHub Release yayınlanır. Cihazdaki
+  uygulama bir sonraki açılışta bu sürümü görür.
+- **Seyir (App Store hedefi):** Uzaktan yapılandırma yalnızca duyuru, hızlı bağlantılar, özellik bayrakları
+  ve yeni sürüm/App Store kartını günceller (bölüm 6); uygulama ikilisini App Store dışında güncellemez.
 
 ### GitHub Actions bulut derlemesi
 
