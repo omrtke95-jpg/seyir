@@ -19,7 +19,7 @@ uygulamasıdır.
 ## 1. Özellikler
 
 - **Otomatik sürüş algılama (varsayılan açık):** Kayıt yokken konum, düşük güçle (`kCLLocationAccuracyHundredMeters`,
-  80 m filtre, `pausesLocationUpdatesAutomatically`) izlenir. Hız yaklaşık **18 km/sa** üstüne çıkınca yolculuk
+  80 m filtre; duraklatma kapalı) izlenir. Hız yaklaşık **18 km/sa** üstüne çıkınca yolculuk
   otomatik başlar ("Otomatik" kaynağı); otomatik başlayan yolculuk **5 dakika hareketsiz** kalınca kendiliğinden
   biter. Ayarlar → **Kayıt** bölümünden kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama
   çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
@@ -195,7 +195,9 @@ gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
 - **Otomatik sürüş algılama sezgiseldir:** Araç hareketi hız eşiğiyle (~18 km/sa) algılanır; CarPlay veya
   Bluetooth bağlantısına özel değildir. Otobüs, taksi veya yolcu olarak gidilen araçlarda da başlayabilir;
   uzun trafik molaları (>5 dk) yolculuğu bitirip hareket edince yenisini başlatabilir. Arka plan konum
-  takibi pili etkileyebilir. Uygulama çoklu görevden kapatılırsa otomatik algılama durur.
+  takibi pili etkileyebilir. Uygulama çoklu görevden kapatılırsa otomatik algılama durur. Konum izni
+  **"Her Zaman"** değilse (yalnızca "Kullanırken") kayıt arka planda başlamaz; uygulamayı açtığınızda
+  başlar. Güncelleme/kurulum sonrası uygulamayı bir kez açmak gerekir.
 - Kısayol otomasyonu ekranı Ayarlar'dan kaldırılmıştır; otomatik başlatma uygulama içi sürüş algılamayla
   yapılır. (`seyir://` URL işleyicileri altyapıda durur.)
 - Uygulama arka planda konum kullanırken pil tüketimi artabilir; düşük güç modu ve arka plan yenileme

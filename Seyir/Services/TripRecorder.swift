@@ -74,6 +74,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     func setAutoDetection(enabled: Bool) {
         if enabled {
             if !isRecording {
+                if authorizationStatus == .authorizedWhenInUse {
+                    manager.requestAlwaysAuthorization()
+                }
                 startIdleMonitoringIfNeeded()
             }
         } else if !isRecording {
@@ -91,7 +94,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
         manager.distanceFilter = 80
         manager.activityType = .otherNavigation
-        manager.pausesLocationUpdatesAutomatically = true
+        // Duraklatma kapalı: iOS park hâlindeyken güncellemeleri duraklatırsa hareket başladığında
+        // uygulama açılana kadar kayıt başlamayabiliyor.
+        manager.pausesLocationUpdatesAutomatically = false
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = false
         manager.startUpdatingLocation()

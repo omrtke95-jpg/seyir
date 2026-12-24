@@ -214,7 +214,7 @@ struct HomeView: View {
 
     private var idleSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(recorder.isAuthorized ? (autoDetectDrives ? "Otomatik algılama açık" : "Yolculuğa hazırız") : "Konum izni gerekli")
+            Text(idleTitle)
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
             Text(idleDescription)
@@ -233,9 +233,18 @@ struct HomeView: View {
         }
     }
 
+    private var idleTitle: String {
+        if !recorder.isAuthorized { return "Konum izni gerekli" }
+        if autoDetectDrives && !recorder.hasFullBackgroundPermission { return "Arka plan izni gerekli" }
+        return autoDetectDrives ? "Otomatik algılama açık" : "Yolculuğa hazırız"
+    }
+
     private var idleDescription: String {
         if !recorder.isAuthorized {
-            return "Yolculukları kaydedebilmek için konum izni gerekiyor. İzin verdikten sonra araç hareket edince kayıt otomatik başlar; dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
+            return "Yolculukları kaydedebilmek için konum izni gerekiyor. İzin verirken 'Her Zaman' seçeneğini seç; ardından araç hareket edince kayıt otomatik başlar."
+        }
+        if autoDetectDrives && !recorder.hasFullBackgroundPermission {
+            return "Otomatik sürüş algılama uygulama arka plandayken de çalışmalı. Ayarlar → Gizlilik ve Güvenlik → Konum Hizmetleri → Seyir → 'Her Zaman' seç. Aksi hâlde kayıt ancak uygulamayı açtığında başlar."
         }
         if autoDetectDrives {
             return "Araç yaklaşık 18 km/sa üzerine çıkınca kayıt otomatik başlar; 5 dakika hareketsiz kalınca kendiliğinden biter. Dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
