@@ -7,6 +7,8 @@ struct TripDetailView: View {
     @EnvironmentObject private var store: TripStore
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKeys.speedColoredRoute) private var speedColoredRoute = true
+    @AppStorage(SettingsKeys.energyConsumptionPer100) private var energyConsumption = 17.0
+    @AppStorage(SettingsKeys.energyUnitPrice) private var energyUnitPrice = 0.0
 
     @State private var replayIndex: Int?
     @State private var isReplaying = false
@@ -299,6 +301,16 @@ struct TripDetailView: View {
                 detail: "Hareket: \(Formatters.shortDuration(trip.movingDuration))"
             )
             MetricTile(icon: "leaf.fill", title: "Pürüzsüzlük", value: "\(trip.smoothnessScore) / 100", tint: Theme.accent, detail: trip.scoreLabel)
+            let energyKWh = (trip.distanceMeters / 1000.0) * energyConsumption / 100.0
+            MetricTile(
+                icon: "bolt.fill",
+                title: "Tahmini Ücret",
+                value: energyUnitPrice > 0 ? Formatters.currency(energyKWh * energyUnitPrice) : "—",
+                tint: Theme.accent,
+                detail: energyUnitPrice > 0
+                    ? "\(Formatters.number(energyKWh, digits: 2)) kWh · \(Formatters.number(energyConsumption, digits: 0)) kWh/100 km"
+                    : "Birim fiyatı Ayarlar'dan girin"
+            )
         }
     }
 

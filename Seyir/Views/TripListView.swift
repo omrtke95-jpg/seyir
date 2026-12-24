@@ -245,12 +245,21 @@ struct TripRow: View {
     let onFavorite: () -> Void
     let onDelete: () -> Void
 
+    @AppStorage(SettingsKeys.energyConsumptionPer100) private var energyConsumption = 17.0
+    @AppStorage(SettingsKeys.energyUnitPrice) private var energyUnitPrice = 0.0
+
     private var tint: Color {
         switch trip.source {
         case .automatic: return Theme.accent
         case .manual: return Theme.blue
         case .demo: return Theme.purple
         }
+    }
+
+    private var costText: String? {
+        guard energyUnitPrice > 0 else { return nil }
+        let cost = (trip.distanceMeters / 1000.0) * energyConsumption / 100.0 * energyUnitPrice
+        return Formatters.currency(cost)
     }
 
     var body: some View {
@@ -298,14 +307,27 @@ struct TripRow: View {
 
             Spacer(minLength: 4)
 
-            Button(action: onFavorite) {
-                Image(systemName: trip.isFavorite ? "star.fill" : "star")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(trip.isFavorite ? Theme.amber : Theme.textTertiary)
-                    .frame(width: 34, height: 34)
-                    .contentShape(Rectangle())
+            VStack(alignment: .trailing, spacing: 6) {
+                if let costText {
+                    Text(costText)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.accent)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Theme.accent.opacity(0.12)))
+                        .fixedSize()
+                }
+                Button(action: onFavorite) {
+                    Image(systemName: trip.isFavorite ? "star.fill" : "star")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(trip.isFavorite ? Theme.amber : Theme.textTertiary)
+                        .frame(width: 34, height: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

@@ -36,6 +36,17 @@ enum Formatters {
 
     static func score(_ value: Int) -> String { "\(value)" }
 
+    /// "₺123,45" biçiminde Türk lirası tutarı.
+    static func currency(_ value: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = locale
+        f.numberStyle = .currency
+        f.currencyCode = "TRY"
+        f.minimumFractionDigits = 2
+        f.maximumFractionDigits = 2
+        return f.string(from: NSNumber(value: value)) ?? String(format: "₺%.2f", value)
+    }
+
     // MARK: Süre
 
     /// "1 sa 12 dk", "23 dk", "45 sn"

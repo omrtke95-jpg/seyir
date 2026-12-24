@@ -7,8 +7,7 @@ uygulamasıdır.
 > **Not:** Projenin önceki CarPlay entegrasyonu (şablon arayüzü, CarPlay Tarayıcı, `carplay-maps`
 > yetkisi ve deneysel `SeyirVideo` hedefi) **tamamen kaldırılmıştır**. Uygulama artık yalnızca bir
 > iPhone uygulamasıdır; CarPlay ekranında görünmez ve `com.apple.developer.carplay-*` yetkisi istemez.
-> Otomatik başlatma/durdurma isterseniz iOS **Kısayollar** otomasyonlarıyla (`seyir://start` /
-> `seyir://stop`) yapılabilir.
+> Otomatik başlatma/durdurma, uygulamadaki **otomatik sürüş algılama** ile yapılır (hız ~18 km/sa üstü).
 >
 > **Derleme durumu:** `Seyir` hedefi 23 Aralık 2026'da CircleCI'daki macOS M4 Pro koşucusunda
 > **Xcode 16.4** ile imzasız olarak başarıyla derlendi (`Seyir-unsigned.ipa`). Uygulama fiziksel
@@ -22,12 +21,16 @@ uygulamasıdır.
 - **Otomatik sürüş algılama (varsayılan açık):** Kayıt yokken konum, düşük güçle (`kCLLocationAccuracyHundredMeters`,
   80 m filtre, `pausesLocationUpdatesAutomatically`) izlenir. Hız yaklaşık **18 km/sa** üstüne çıkınca yolculuk
   otomatik başlar ("Otomatik" kaynağı); otomatik başlayan yolculuk **5 dakika hareketsiz** kalınca kendiliğinden
-  biter. Ayarlar → Kayıt & Kısayollar'dan kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama
+  biter. Ayarlar → **Kayıt** bölümünden kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama
   çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
-- **Manuel/ Kısayol kaydı:** "Yolculuğu Başlat" düğmesi veya `seyir://start` Kısayol adresiyle de başlar;
-  "Yolculuğu Bitir" / `seyir://stop` ile biter. Arka planda konum takibi (`UIBackgroundModes: location`),
-  GPS sıçraması filtresi, 5 saniyede bir taslak kaydı (`active_trip.json`) ve çökme sonrası kurtarma vardır.
-  50 m'den kısa veya 8 saniyeden kısa yolculuklar kaydedilmez.
+- **Manuel kayıt:** "Yolculuğu Başlat" düğmesiyle de başlar; "Yolculuğu Bitir" ile biter. Arka planda
+  konum takibi (`UIBackgroundModes: location`), GPS sıçraması filtresi, 5 saniyede bir taslak kaydı
+  (`active_trip.json`) ve çökme sonrası kurtarma vardır. 50 m'den kısa veya 8 saniyeden kısa yolculuklar
+  kaydedilmez.
+- **Enerji ve yolculuk ücreti (elektrikli araç):** Ayarlar → **Enerji & Maliyet** bölümünde tüketim
+  (varsayılan **17 kWh/100 km**) ve elektrik birim fiyatı (**₺/kWh**) girilir. Ücret =
+  `mesafe (km) × tüketim / 100 × birim fiyat`. Yolculuk ücreti **geçmiş listesinde** her satırda ve
+  yolculuk özetinde gösterilir. Birim fiyat 0 iken ücret etiketi gizlenir.
 - **Tıklanabilir bildirim:** Yolculuk bitince "Yolculuk tamamlandı" bildirimi gelir; dokununca o
   yolculuğun özeti açılır (`SEYIR_TRIP_FINISHED`, `tripID`).
 - **Yolculuk özeti:** Hız renkli rota haritası (MapKit/SwiftUI), başlangıç/bitiş işaretleri,
@@ -36,10 +39,10 @@ uygulamasıdır.
 - **Ters coğrafi kodlama:** Başlangıç ve bitiş koordinatlarından otomatik başlık: `"Kadıköy → Ataşehir"`.
 - **Geçmiş:** Aylara göre gruplanmış liste, arama, favori filtresi, silme.
 - **İstatistikler:** Hafta/ay/yıl/tümü dönemleri; mesafe ve haftanın günleri grafikleri, öne çıkanlar
-  (en uzun yolculuk, en yoğun gün, tahmini yakıt, sert manevra), haftalık hedef ilerlemesi.
-- **Kısayol köprüsü:** `seyir://start`, `seyir://stop`, `seyir://trip/<uuid>` URL şemaları. Eski
-  `seyir://carplay/connected` / `disconnected` adresleri artık desteklenmez; Kısayollar'da "URL'yi Aç"
-  eylemiyle `seyir://start` ve `seyir://stop` kullanılır.
+  (en uzun yolculuk, en yoğun gün, tahmini enerji (kWh), tahmini maliyet, sert manevra), haftalık hedef
+  ilerlemesi.
+- **URL şemaları:** `seyir://start`, `seyir://stop`, `seyir://trip/<uuid>` (bildirim/derin bağlantı için
+  altyapıda korunur; Ayarlar'daki Kısayol otomasyonu ekranı kaldırılmıştır).
 - **Uzaktan yapılandırma:** HTTPS JSON adresinden duyuru, haftalık hedef, yeni sürüm mesajı ve App Store
   bağlantısı; gömülü yedek JSON ve `UserDefaults` önbelleği.
 - **Diğerleri:** 13 örnek yolculuk, ilk açılış onboarding'i, koyu lacivert/nane teması, 1024×1024 özel
@@ -65,8 +68,7 @@ Seyir/
 │   ├── Services/               TripRecorder, TripStore, NotificationManager, RemoteConfigService,
 │   │                           TripExporter, SampleTrips, AppSettings
 │   ├── Views/                  RootView, HomeView, TripListView, TripDetailView, TripMapView,
-│   │                           StatsView, SpeedChartView, SettingsView, ShortcutsSetupView,
-│   │                           OnboardingView, SharedViews
+│   │                           StatsView, SpeedChartView, SettingsView, OnboardingView, SharedViews
 │   ├── Theme/Theme.swift, Utilities/Formatters.swift
 │   └── Resources/
 │       ├── Assets.xcassets     AppIcon, AccentColor, LaunchBackground
@@ -116,28 +118,21 @@ xcodebuild -project Seyir.xcodeproj -scheme Seyir \
 
 ---
 
-## 4. Kısayol Otomasyonu (isteğe bağlı)
+## 4. Enerji ve Yolculuk Ücreti
 
-Uygulamada CarPlay kodu/yetkisi yoktur. Yolculuğu otomatik başlatmak/durdurmak isterseniz iOS
-Kısayollar uygulamasının otomasyonlarını kullanabilirsiniz:
+Ayarlar → **Enerji & Maliyet** bölümünde:
 
-1. **Kısayollar → Otomasyon → + → CarPlay** (bu tetikleyici iOS'a aittir; Seyir'de CarPlay entegrasyonu
-   değildir).
-2. **Bağlandığında** → "Hemen Çalıştır" (Çalıştırmadan Önce Sor kapalı) → **Yeni Boş Otomasyon** →
-   **URL'yi Aç** → `seyir://start`.
-3. İkinci otomasyon: **Ayrıldığında** → **URL'yi Aç** → `seyir://stop`.
+- **Tüketim (kWh / 100 km):** Varsayılan **17**; aracınızın ortalama tüketimine göre değiştirilebilir.
+- **Birim fiyat (₺ / kWh):** Elektrik birim fiyatı; ondalık ayırıcı olarak virgül veya nokta kullanılabilir.
 
-URL şemaları:
+Hesaplama: `enerji (kWh) = mesafe (km) × tüketim / 100`, `ücret = enerji × birim fiyat`.
 
-| URL | Etki |
-|---|---|
-| `seyir://start` | Yolculuğu başlatır (kaynak: Otomatik) |
-| `seyir://stop` | Etkin yolculuğu bitirir, kaydeder ve bildirim gönderir |
-| `seyir://trip/<uuid>` | İlgili yolculuğun özetini açar |
+- **Geçmiş listesi:** Birim fiyat girildiğinde her yolculuk satırının sağında yeşil ücret etiketi görünür.
+- **Yolculuk özeti:** "Tahmini Ücret" kutusu tutarı ve kWh değerini gösterir.
+- **İstatistikler:** Seçili dönem için "Tahmini enerji" (kWh) ve birim fiyat girildiyse "Tahmini maliyet"
+  satırı gösterilir.
 
-Kayıt için konum izni ve konum servisleri açık olmalıdır; 50 m'den kısa veya 8 saniyeden kısa
-yolculuklar kaydedilmez. Otomasyon çalışırken iOS kısa bir bildirim gösterebilir. Uygulamadaki
-**Ayarlar → Kısayol otomasyonu** ekranı adımları ve test düğmelerini içerir.
+Tutarlar bilgilendirme amaçlı tahminlerdir; gerçek tüketim hava, hız, klima ve sürüşe göre değişir.
 
 ---
 
@@ -201,12 +196,12 @@ gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
   Bluetooth bağlantısına özel değildir. Otobüs, taksi veya yolcu olarak gidilen araçlarda da başlayabilir;
   uzun trafik molaları (>5 dk) yolculuğu bitirip hareket edince yenisini başlatabilir. Arka plan konum
   takibi pili etkileyebilir. Uygulama çoklu görevden kapatılırsa otomatik algılama durur.
-- Otomatik başlatma/durdurma için alternatif olarak Kısayollar otomasyonu gerekir; iOS arka planda
-  CarPlay/Bluetooth bağlantısını üçüncü taraf uygulamalara doğrudan bildirmez.
+- Kısayol otomasyonu ekranı Ayarlar'dan kaldırılmıştır; otomatik başlatma uygulama içi sürüş algılamayla
+  yapılır. (`seyir://` URL işleyicileri altyapıda durur.)
 - Uygulama arka planda konum kullanırken pil tüketimi artabilir; düşük güç modu ve arka plan yenileme
   kapalıysa kayıt kesintileri yaşanabilir.
 - `minSupportedVersion` çözümlenir ancak zorunlu güncelleme ekranı yoktur.
-- Sürüş puanı ve yakıt tahmini (7,5 L/100 km varsayımı) bilgilendirme amaçlıdır.
+- Sürüş puanı ve enerji/maliyet tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.
 - Yalnızca iPhone hedeflenir (`TARGETED_DEVICE_FAMILY = 1`), iOS 17.0+.
 
 ---

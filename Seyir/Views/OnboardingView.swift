@@ -63,7 +63,7 @@ struct OnboardingView: View {
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.accent)
 
-            Text("Yolculuklarını tek dokunuşla ya da Kısayollar otomasyonuyla kaydeder; haritada özetini, haftalık ve aylık istatistiklerini gösterir.")
+            Text("Yolculuklarını tek dokunuşla ya da otomatik sürüş algılamayla kaydeder; haritada özetini, haftalık ve aylık istatistiklerini gösterir.")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -80,7 +80,7 @@ struct OnboardingView: View {
                 icon: "car.fill",
                 tint: Theme.accent,
                 title: "Yolculuk kaydı",
-                detail: "Yolculuğu tek dokunuşla başlat/durdur ya da Kısayollar otomasyonuyla otomatik başlat."
+                detail: "Yolculuğu tek dokunuşla başlat/durdur ya da otomatik sürüş algılamayla araç hareket edince başlat."
             )
             featureRow(
                 icon: "map.fill",
@@ -97,8 +97,8 @@ struct OnboardingView: View {
             featureRow(
                 icon: "bolt.fill",
                 tint: Theme.purple,
-                title: "Kısayol otomasyonu",
-                detail: "Kısayollar uygulamasında seyir://start ve seyir://stop adresleriyle otomatik başlatıp durdur."
+                title: "Enerji ve maliyet",
+                detail: "Tüketim (kWh/100 km) ve birim fiyatı gir; yolculuk ücretini geçmişte gör."
             )
             featureRow(
                 icon: "arrow.down.circle.fill",

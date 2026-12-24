@@ -7,6 +7,8 @@ struct StatsView: View {
     @EnvironmentObject private var appModel: AppModel
 
     @State private var period: StatsPeriod = .week
+    @AppStorage(SettingsKeys.energyConsumptionPer100) private var energyConsumption = 17.0
+    @AppStorage(SettingsKeys.energyUnitPrice) private var energyUnitPrice = 0.0
 
     private var periodTrips: [Trip] {
         TripStatistics.trips(store.trips, in: period)
@@ -247,7 +249,8 @@ struct StatsView: View {
     // MARK: Öne çıkanlar
 
     private var insightsCard: some View {
-        let fuel = summary.totalDistanceKM * 0.075
+        let energyKWh = summary.totalDistanceKM * energyConsumption / 100.0
+        let energyCost = energyKWh * energyUnitPrice
         return VStack(alignment: .leading, spacing: 14) {
             SectionTitle(title: "Öne Çıkanlar", subtitle: period.rangeTitle)
 
@@ -285,11 +288,20 @@ struct StatsView: View {
             }
 
             insightRow(
-                icon: "fuelpump.fill",
-                title: "Tahmini yakıt",
-                value: "\(Formatters.number(fuel, digits: 1)) L",
+                icon: "bolt.fill",
+                title: "Tahmini enerji",
+                value: "\(Formatters.number(energyKWh, digits: 1)) kWh",
                 tint: Theme.purple
             )
+
+            if energyUnitPrice > 0 {
+                insightRow(
+                    icon: "turkishlirasign.circle.fill",
+                    title: "Tahmini maliyet",
+                    value: Formatters.currency(energyCost),
+                    tint: Theme.accent
+                )
+            }
 
             insightRow(
                 icon: "exclamationmark.triangle.fill",
@@ -298,7 +310,7 @@ struct StatsView: View {
                 tint: Theme.red
             )
 
-            Text("Yakıt tahmini 7,5 L/100 km ortalamasına göre hesaplanır; bilgilendirme amaçlıdır.")
+            Text("Enerji tüketimi Ayarlar'daki \(Formatters.number(energyConsumption, digits: 0)) kWh/100 km değerine göre hesaplanır; bilgilendirme amaçlıdır.")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

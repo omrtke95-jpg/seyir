@@ -240,7 +240,7 @@ struct HomeView: View {
         if autoDetectDrives {
             return "Araç yaklaşık 18 km/sa üzerine çıkınca kayıt otomatik başlar; 5 dakika hareketsiz kalınca kendiliğinden biter. Dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
         }
-        return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Ayarlar'dan otomatik sürüş algılamayı açabilir veya Kısayollar otomasyonunu kullanabilirsiniz."
+        return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Ayarlar'dan otomatik sürüş algılamayı açabilirsiniz."
     }
 
     private func actionButtons(recording: Bool) -> some View {

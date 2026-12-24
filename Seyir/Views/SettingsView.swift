@@ -10,9 +10,14 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
+    @AppStorage(SettingsKeys.energyConsumptionPer100) private var energyConsumption = 17.0
+    @AppStorage(SettingsKeys.energyUnitPrice) private var energyUnitPrice = 0.0
     @AppStorage(SettingsKeys.notifyOnTripEnd) private var notifyOnTripEnd = true
     @AppStorage(SettingsKeys.speedColoredRoute) private var speedColoredRoute = true
 
+    @State private var consumptionText = ""
+    @State private var unitPriceText = ""
+    @State private var didLoadEnergyFields = false
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
     @State private var showDeleteAllConfirm = false
     @State private var sharePayload: SharePayload?
@@ -27,6 +32,7 @@ struct SettingsView: View {
                         header
                         statusCard
                         recordingCard
+                        energyCard
                         permissionsCard
                         remoteCard
                         dataCard
@@ -40,7 +46,10 @@ struct SettingsView: View {
                 .scrollDismissesKeyboard(.interactively)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear { refreshNotificationStatus() }
+            .onAppear {
+                refreshNotificationStatus()
+                loadEnergyFieldsIfNeeded()
+            }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active { refreshNotificationStatus() }
             }
@@ -150,11 +159,11 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Kayıt ve kısayollar
+    // MARK: Kayıt
 
     private var recordingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Kayıt & Kısayollar", subtitle: "Yolculuk defteri")
+            SectionTitle(title: "Kayıt", subtitle: "Yolculuk defteri")
 
             Toggle(isOn: $autoDetectDrives) {
                 SettingsRow(
@@ -192,23 +201,97 @@ struct SettingsView: View {
                 )
             }
             .tint(Theme.accent)
-
-            divider
-
-            NavigationLink {
-                ShortcutsSetupView()
-            } label: {
-                SettingsRow(
-                    icon: "bolt.fill",
-                    title: "Kısayol otomasyonu",
-                    subtitle: "Kısayollar ile seyir://start ve seyir://stop adreslerini otomatikleştir",
-                    tint: Theme.purple,
-                    showsChevron: true
-                )
-            }
-            .buttonStyle(.plain)
         }
         .card()
+    }
+
+    // MARK: Enerji ve maliyet
+
+    private var energyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "Enerji & Maliyet", subtitle: "Elektrikli araç tüketimi ve yolculuk ücreti")
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tüketim (kWh / 100 km)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("17", text: $consumptionText)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .keyboardType(.decimalPad)
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Theme.bgElevated)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Theme.stroke, lineWidth: 1)
+                    )
+                    .onChange(of: consumptionText) { _, newValue in
+                        if let value = Self.parseNumber(newValue), value > 0, value <= 200 {
+                            energyConsumption = value
+                        }
+                    }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Birim fiyat (₺ / kWh)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("Örn. 3,50", text: $unitPriceText)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .keyboardType(.decimalPad)
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Theme.bgElevated)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Theme.stroke, lineWidth: 1)
+                    )
+                    .onChange(of: unitPriceText) { _, newValue in
+                        let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if trimmed.isEmpty {
+                            energyUnitPrice = 0
+                        } else if let value = Self.parseNumber(trimmed), value >= 0, value <= 100_000 {
+                            energyUnitPrice = value
+                        }
+                    }
+            }
+
+            if energyUnitPrice > 0 {
+                infoLine("10 km yolculuk ≈", Formatters.currency(AppSettings.energyCost(distanceMeters: 10_000)), tint: Theme.accent)
+            } else {
+                Text("Yolculuk ücretlerini geçmişte görmek için elektrik birim fiyatını (₺/kWh) girin.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .card()
+    }
+
+    private func loadEnergyFieldsIfNeeded() {
+        guard !didLoadEnergyFields else { return }
+        consumptionText = Self.inputString(energyConsumption)
+        unitPriceText = energyUnitPrice > 0 ? Self.inputString(energyUnitPrice) : ""
+        didLoadEnergyFields = true
+    }
+
+    private static func parseNumber(_ text: String) -> Double? {
+        let normalized = text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+        return Double(normalized)
+    }
+
+    private static func inputString(_ value: Double) -> String {
+        if value == value.rounded() { return String(format: "%.0f", value) }
+        return String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
     }
 
     private var divider: some View {
@@ -559,7 +642,7 @@ struct SettingsView: View {
 
             aboutLine("Seyir yalnızca iPhone üzerinde çalışır; CarPlay entegrasyonu içermez. Konum ve yolculuk verileriniz cihazınızda işlenir ve saklanır, sunucuya gönderilmez.")
             aboutLine("Uzaktan yapılandırma; duyuru, haftalık hedef ve sürüm bilgisini günceller. Uygulama ikilisi App Store / TestFlight üzerinden güncellenir.")
-            aboutLine("Sürüş puanı ve yakıt tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.")
+            aboutLine("Sürüş puanı ve enerji/maliyet tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.")
         }
         .card()
     }
