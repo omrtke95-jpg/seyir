@@ -3,7 +3,6 @@ import Charts
 
 struct StatsView: View {
     @EnvironmentObject private var store: TripStore
-    @EnvironmentObject private var config: RemoteConfigService
     @EnvironmentObject private var appModel: AppModel
 
     @State private var period: StatsPeriod = .week
@@ -132,24 +131,6 @@ struct StatsView: View {
                 MetricTile(icon: "clock.fill", title: "Süre", value: Formatters.shortDuration(summary.totalDuration), tint: Theme.blue, detail: "Direksiyon başında")
                 MetricTile(icon: "speedometer", title: "Ortalama Hız", value: Formatters.speed(summary.averageSpeedKMH), tint: Theme.amber)
                 MetricTile(icon: "leaf.fill", title: "Ortalama Puan", value: "\(summary.averageScore) / 100", tint: Theme.purple, detail: summary.averageScore >= 85 ? "Akıcı sürüş" : "Geliştirilebilir")
-            }
-
-            if period == .week, let goal = config.config.weeklyGoalKm {
-                let progress = min(1, summary.totalDistanceKM / max(goal, 1))
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Haftalık hedef")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.textSecondary)
-                        Spacer()
-                        Text("%\(Formatters.number(progress * 100, digits: 0)) • \(Formatters.number(summary.totalDistanceKM, digits: 0)) / \(Formatters.number(goal, digits: 0)) km")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    ProgressView(value: progress)
-                        .tint(Theme.accent)
-                }
-                .padding(.top, 2)
             }
         }
         .card(padding: 18)

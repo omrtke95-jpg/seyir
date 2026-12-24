@@ -1,10 +1,8 @@
 import SwiftUI
-import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var recorder: TripRecorder
     @EnvironmentObject private var store: TripStore
-    @EnvironmentObject private var config: RemoteConfigService
     @EnvironmentObject private var appModel: AppModel
     @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
 
@@ -13,21 +11,6 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     header
-
-                    if let announcement = config.activeAnnouncement {
-                        InfoBanner(
-                            icon: "megaphone.fill",
-                            title: "Duyuru",
-                            message: announcement,
-                            tint: Theme.amber,
-                            actionTitle: "Kapat",
-                            action: { config.dismissActiveAnnouncement() }
-                        )
-                    }
-
-                    if config.config.isUpdateAvailable() {
-                        updateCard
-                    }
 
                     heroCard
                     weekCard
@@ -43,9 +26,6 @@ struct HomeView: View {
             .scrollIndicators(.hidden)
             .background(Theme.backgroundGradient.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable {
-                await config.refresh()
-            }
             .alert(
                 "Seyir",
                 isPresented: Binding(
@@ -88,27 +68,6 @@ struct HomeView: View {
             .overlay(Circle().strokeBorder(Theme.accent.opacity(0.25), lineWidth: 1))
         }
         .padding(.top, 4)
-    }
-
-    // MARK: Güncelleme kartı
-
-    private var updateCard: some View {
-        let latest = config.config.latestVersion ?? ""
-        let message = config.config.updateMessage ?? "Yeni özellikler ve iyileştirmeler içeren bir güncelleme yayında."
-        let hasLink = config.config.appStoreLink != nil
-        let action: (() -> Void)? = hasLink ? {
-            if let url = config.config.appStoreLink {
-                UIApplication.shared.open(url)
-            }
-        } : nil
-        return InfoBanner(
-            icon: "arrow.down.circle.fill",
-            title: "Yeni sürüm mevcut: \(latest)",
-            message: message,
-            tint: Theme.blue,
-            actionTitle: hasLink ? "App Store'da Aç" : nil,
-            action: action
-        )
     }
 
     // MARK: Canlı kayıt kartı
@@ -279,7 +238,6 @@ struct HomeView: View {
         let summary = TripStatistics.summary(for: weekTrips)
         let buckets = TripStatistics.distanceBuckets(for: weekTrips, period: .week)
         let maxKm = max(buckets.map(\.distanceKM).max() ?? 0, 0.1)
-        let goal = config.config.weeklyGoalKm
         let todayID = Formatters.isoDay(Date())
 
         return VStack(alignment: .leading, spacing: 14) {
@@ -334,23 +292,6 @@ struct HomeView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(bucket.id == todayID ? Theme.accent : Theme.textTertiary)
                     }
-                }
-            }
-
-            if let goal {
-                let progress = min(1, summary.totalDistanceKM / max(goal, 1))
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Haftalık hedef")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.textSecondary)
-                        Spacer()
-                        Text("\(Formatters.number(summary.totalDistanceKM, digits: 0)) / \(Formatters.number(goal, digits: 0)) km")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    ProgressView(value: progress)
-                        .tint(Theme.accent)
                 }
             }
         }

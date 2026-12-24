@@ -92,19 +92,13 @@ struct OnboardingView: View {
                 icon: "chart.bar.xaxis",
                 tint: Theme.amber,
                 title: "Haftalık ve aylık istatistikler",
-                detail: "Mesafe grafikleri, haftalık hedef, en yoğun gün ve daha fazlası."
+                detail: "Mesafe grafikleri, en yoğun gün, tahmini enerji ve daha fazlası."
             )
             featureRow(
                 icon: "bolt.fill",
                 tint: Theme.purple,
                 title: "Enerji ve maliyet",
                 detail: "Tüketim (kWh/100 km) ve birim fiyatı gir; yolculuk ücretini geçmişte gör."
-            )
-            featureRow(
-                icon: "arrow.down.circle.fill",
-                tint: Theme.accent,
-                title: "Uzaktan yapılandırma",
-                detail: "Duyurular, haftalık hedef ve yeni sürüm bildirimi uzaktan güncellenir."
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)

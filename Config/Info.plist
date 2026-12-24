@@ -43,8 +43,6 @@
 	<string>Seyir, ekran kilitliyken ve arka plandayken yolculuklarınızı kesintisiz kaydetmek için konumunuza her zaman erişir.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Seyir, yolculuğunuzun rotasını, mesafesini ve hızını kaydetmek için konumunuza erişir.</string>
-	<key>REMOTE_CONFIG_URL</key>
-	<string></string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

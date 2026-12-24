@@ -1,8 +1,7 @@
 # Seyir — Yolculuk Defteri
 
 Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum takibiyle kaydeden, haritada
-özetleyen, haftalık/aylık/yıllık istatistikler çıkaran ve uzaktan yapılandırılabilen bir SwiftUI
-uygulamasıdır.
+özetleyen ve haftalık/aylık/yıllık istatistikler çıkaran bir SwiftUI uygulamasıdır.
 
 > **Not:** Projenin önceki CarPlay entegrasyonu (şablon arayüzü, CarPlay Tarayıcı, `carplay-maps`
 > yetkisi ve deneysel `SeyirVideo` hedefi) **tamamen kaldırılmıştır**. Uygulama artık yalnızca bir
@@ -39,12 +38,9 @@ uygulamasıdır.
 - **Ters coğrafi kodlama:** Başlangıç ve bitiş koordinatlarından otomatik başlık: `"Kadıköy → Ataşehir"`.
 - **Geçmiş:** Aylara göre gruplanmış liste, arama, favori filtresi, silme.
 - **İstatistikler:** Hafta/ay/yıl/tümü dönemleri; mesafe ve haftanın günleri grafikleri, öne çıkanlar
-  (en uzun yolculuk, en yoğun gün, tahmini enerji (kWh), tahmini maliyet, sert manevra), haftalık hedef
-  ilerlemesi.
+  (en uzun yolculuk, en yoğun gün, tahmini enerji (kWh), tahmini maliyet, sert manevra).
 - **URL şemaları:** `seyir://start`, `seyir://stop`, `seyir://trip/<uuid>` (bildirim/derin bağlantı için
   altyapıda korunur; Ayarlar'daki Kısayol otomasyonu ekranı kaldırılmıştır).
-- **Uzaktan yapılandırma:** HTTPS JSON adresinden duyuru, haftalık hedef, yeni sürüm mesajı ve App Store
-  bağlantısı; gömülü yedek JSON ve `UserDefaults` önbelleği.
 - **Diğerleri:** 13 örnek yolculuk, ilk açılış onboarding'i, koyu lacivert/nane teması, 1024×1024 özel
   uygulama ikonu, gizlilik manifestosu (`PrivacyInfo.xcprivacy`). **CarPlay desteği yoktur.**
 
@@ -59,20 +55,17 @@ Seyir/
 │   └── xcshareddata/xcschemes/Seyir.xcscheme
 ├── project.yml                 XcodeGen alternatifi (Xcode 15 ve altı için)
 ├── Config/
-│   └── Info.plist              Konum/bildirim metinleri, arka plan modu, URL şeması, REMOTE_CONFIG_URL
-├── RemoteConfig/
-│   └── remote-config.example.json   Sunucuya koyabileceğiniz örnek (duyuru + 1.1.0 güncellemesi)
+│   └── Info.plist              Konum/bildirim metinleri, arka plan modu, URL şeması
 ├── Seyir/                      Senkronize kaynak klasörü
 │   ├── SeyirApp.swift, AppDelegate.swift, AppModel.swift
 │   ├── Models/                 Trip.swift, TripStats.swift
-│   ├── Services/               TripRecorder, TripStore, NotificationManager, RemoteConfigService,
+│   ├── Services/               TripRecorder, TripStore, NotificationManager,
 │   │                           TripExporter, SampleTrips, AppSettings
 │   ├── Views/                  RootView, HomeView, TripListView, TripDetailView, TripMapView,
 │   │                           StatsView, SpeedChartView, SettingsView, OnboardingView, SharedViews
 │   ├── Theme/Theme.swift, Utilities/Formatters.swift
 │   └── Resources/
 │       ├── Assets.xcassets     AppIcon, AccentColor, LaunchBackground
-│       ├── remote-config.json  Gömülü yedek yapılandırma
 │       └── PrivacyInfo.xcprivacy
 ├── Tools/
 │   ├── make_icon.py            Uygulama ikonunu yeniden üretir (Pillow + numpy)
@@ -136,43 +129,11 @@ Tutarlar bilgilendirme amaçlı tahminlerdir; gerçek tüketim hava, hız, klima
 
 ---
 
-## 5. Uzaktan Yapılandırma
-
-Uygulama açılışta ve ön plana dönünce (son denemeden 10 dakika geçtiyse), ayrıca **Ayarlar → Şimdi
-Güncelle** ile bir JSON adresinden yapılandırmayı çeker.
-
-**Adres önceliği:** Ayarlar'da girilen adres → `Config/Info.plist` içindeki `REMOTE_CONFIG_URL` → boşsa
-gömülü `Seyir/Resources/remote-config.json`. Başarılı her çekim `UserDefaults`'a önbelleğe alınır.
-
-### Şema
-
-| Alan | Tip | Açıklama |
-|---|---|---|
-| `configVersion` | Int | Yapılandırma sürümü |
-| `latestVersion` | String? | En son uygulama sürümü. Kurulu sürümden yüksekse ana ekranda güncelleme kartı çıkar |
-| `minSupportedVersion` | String? | Zorunlu alt sürüm; çözümlenir (`isUpdateRequired`), zorunlu güncelleme ekranı yoktur |
-| `updateMessage` | String? | Güncelleme kartındaki açıklama |
-| `appStoreURL` | String? | Güncelleme kartındaki "App Store'da Aç" bağlantısı |
-| `announcement` | String? | Duyuru metni; ana ekranda kart olarak görünür |
-| `announcementID` | String? | Duyuru kimliği; kullanıcı "Kapat" dediğinde aynı kimlik tekrar gösterilmez |
-| `weeklyGoalKm` | Double? | Haftalık hedef (km); pozitif değilse yok sayılır |
-
-Eski sürümlerdeki `browserEnabled`, `carPlayRecordingEnabled` ve `browserQuickLinks` alanları artık
-kullanılmaz; JSON'da bulunsalar bile yok sayılır. Örnek dosya:
-[`RemoteConfig/remote-config.example.json`](RemoteConfig/remote-config.example.json)
-(`latestVersion: "1.1.0"` → güncelleme kartını tetikler, `announcementID: "ornek-duyuru-2"` → duyuruyu
-gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
-
-> Uzaktan yapılandırma yalnızca duyuru, hedef ve sürüm bilgisini günceller. **Uygulama ikilisi** App
-> Store / TestFlight üzerinden güncellenir; uygulama kendini kuramaz.
-
----
-
-## 6. Veriler, Gizlilik ve Test
+## 5. Veriler, Gizlilik ve Test
 
 - **Depolama:** Yolculuklar `Application Support/Seyir/trips.json`, devam eden kayıt taslağı
-  `Application Support/Seyir/active_trip.json`; ayarlar ve yapılandırma önbelleği `UserDefaults`.
-  Konum verisi hiçbir sunucuya gönderilmez; yalnızca yapılandırma JSON'u indirilir.
+  `Application Support/Seyir/active_trip.json`; ayarlar `UserDefaults` içinde tutulur.
+  Konum verisi hiçbir sunucuya gönderilmez. Uygulama ağ üzerinden yapılandırma veya güncelleme bilgisi indirmez.
 - **Ters coğrafi kodlama:** Başlangıç/bitiş koordinatları Apple `CLGeocoder` ile yer adına çevrilir.
 - **Bildirimler:** `UNUserNotificationCenter`; izin verilmezse kayıt çalışmaya devam eder, bildirim
   gönderilmez. Ön plandayken de banner görünür (`AppDelegate`).
@@ -186,7 +147,7 @@ gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
 
 ---
 
-## 7. Bilinen Sınırlamalar
+## 6. Bilinen Sınırlamalar
 
 - Kod Windows'ta yazıldı; derleme CircleCI'da Xcode 16.4 ile doğrulandı (23 Aralık 2026). **Fiziksel
   cihazda/araçta test edilmedi**, App Store'da yayınlanmadı. Cihaza kurulum için Apple imzası gerekir.
@@ -202,13 +163,12 @@ gösterir; `appStoreURL` içindeki `id0000000000` yer tutucudur).
   yapılır. (`seyir://` URL işleyicileri altyapıda durur.)
 - Uygulama arka planda konum kullanırken pil tüketimi artabilir; düşük güç modu ve arka plan yenileme
   kapalıysa kayıt kesintileri yaşanabilir.
-- `minSupportedVersion` çözümlenir ancak zorunlu güncelleme ekranı yoktur.
 - Sürüş puanı ve enerji/maliyet tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.
 - Yalnızca iPhone hedeflenir (`TARGETED_DEVICE_FAMILY = 1`), iOS 17.0+.
 
 ---
 
-## 8. Geliştirici Notları
+## 7. Geliştirici Notları
 
 - **Xcode projesini yeniden üretme:** `python Tools/gen_xcodeproj.py` (`project.pbxproj` ve
   `Seyir.xcscheme` dosyalarını yeniden yazar).

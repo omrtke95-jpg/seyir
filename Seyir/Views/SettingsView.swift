@@ -6,7 +6,6 @@ import CoreLocation
 struct SettingsView: View {
     @EnvironmentObject private var recorder: TripRecorder
     @EnvironmentObject private var store: TripStore
-    @EnvironmentObject private var config: RemoteConfigService
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
@@ -34,7 +33,6 @@ struct SettingsView: View {
                         recordingCard
                         energyCard
                         permissionsCard
-                        remoteCard
                         dataCard
                         aboutCard
                     }
@@ -462,77 +460,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Uzaktan güncelleme
-
-    private var remoteCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Uzaktan Yapılandırma", subtitle: "Duyuru, haftalık hedef ve sürüm bilgisi")
-
-            Text("JSON yapılandırma adresi")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-
-            TextField("https://ornek.com/seyir-config.json", text: $config.configURLString)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.textPrimary)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Theme.bgElevated)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Theme.stroke, lineWidth: 1)
-                )
-
-            Button {
-                Task { await config.refresh() }
-            } label: {
-                if config.isRefreshing {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(Color(red: 0.03, green: 0.10, blue: 0.08))
-                        Text("Güncelleniyor…")
-                    }
-                } else {
-                    Label("Şimdi Güncelle", systemImage: "arrow.clockwise")
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(config.isRefreshing)
-
-            VStack(spacing: 8) {
-                infoLine("Kaynak", config.source)
-                infoLine("Yapılandırma sürümü", "v\(config.config.configVersion)")
-                infoLine("Son güncelleme", config.lastUpdated.map { Formatters.dateTime($0) } ?? "—")
-                infoLine("Uygulama sürümü", "\(AppInfo.version) (\(AppInfo.build))")
-                if let latest = config.config.latestVersion, config.config.isUpdateAvailable() {
-                    infoLine("Yeni sürüm", latest, tint: Theme.blue)
-                }
-            }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.white.opacity(0.035))
-            )
-
-            if let error = config.lastError {
-                Text(error)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Text("Adres boşsa yerleşik yapılandırma kullanılır. Adres girildiğinde Seyir açılışta, ön plana dönünce ve 'Şimdi Güncelle' ile JSON'u çeker ve önbelleğe alır. Yeni sürüm bilgisi gelirse ana ekranda güncelleme kartı görünür. Uygulamanın kendisi App Store / TestFlight üzerinden güncellenir.")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .card()
-    }
-
     private func infoLine(_ title: String, _ value: String, tint: Color = Theme.textSecondary) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text(title)
@@ -641,7 +568,6 @@ struct SettingsView: View {
             SectionTitle(title: "Hakkında", subtitle: "Seyir \(AppInfo.version) (\(AppInfo.build))")
 
             aboutLine("Seyir yalnızca iPhone üzerinde çalışır; CarPlay entegrasyonu içermez. Konum ve yolculuk verileriniz cihazınızda işlenir ve saklanır, sunucuya gönderilmez.")
-            aboutLine("Uzaktan yapılandırma; duyuru, haftalık hedef ve sürüm bilgisini günceller. Uygulama ikilisi App Store / TestFlight üzerinden güncellenir.")
             aboutLine("Sürüş puanı ve enerji/maliyet tahmini bilgilendirme amaçlıdır; güvenlik veya tüketim ölçümü değildir.")
         }
         .card()

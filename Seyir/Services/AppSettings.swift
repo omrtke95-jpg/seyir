@@ -7,11 +7,7 @@ enum SettingsKeys {
     static let notifyOnTripEnd = "settings.notifyOnTripEnd"
     static let speedColoredRoute = "settings.speedColoredRoute"
     static let distanceFilter = "settings.distanceFilter"
-    static let remoteConfigURL = "settings.remoteConfigURL"
     static let hasOnboarded = "settings.hasOnboarded"
-    static let remoteConfigCache = "remoteConfig.cache"
-    static let remoteConfigLastUpdated = "remoteConfig.lastUpdated"
-    static let dismissedAnnouncementID = "remoteConfig.dismissedAnnouncementID"
 }
 
 enum AppSettings {
