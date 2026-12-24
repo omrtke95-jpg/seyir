@@ -46,7 +46,8 @@ jobs:
             cp -R "$APP/." "Payload/Seyir.app/"
             # IPA kökünde mutlaka Payload/Seyir.app/... bulunmalıdır.
             zip -qry dist/Seyir-unsigned.ipa Payload
-            unzip -l dist/Seyir-unsigned.ipa | grep -q "Payload/Seyir.app/Info.plist" || { echo "HATA: IPA yapısı geçersiz"; exit 1; }
+            unzip -l dist/Seyir-unsigned.ipa > build/ipa-contents.txt
+            grep -q "Payload/Seyir.app/Info.plist" build/ipa-contents.txt || { echo "HATA: IPA yapısı geçersiz"; exit 1; }
             rm -rf Payload
             ls -lh dist
 
