@@ -81,6 +81,8 @@ struct Trip: Codable, Identifiable, Hashable {
     var harshAcceleration: Int
     var smoothnessScore: Int
     var isSample: Bool
+    /// Otomatik sürüş algılamasıyla mı başlatıldı? (Kısayol `seyir://start` ve manuel başlatmada false.)
+    var autoStarted: Bool
 
     init(
         id: UUID = UUID(),
@@ -97,7 +99,8 @@ struct Trip: Codable, Identifiable, Hashable {
         harshBraking: Int = 0,
         harshAcceleration: Int = 0,
         smoothnessScore: Int = 100,
-        isSample: Bool = false
+        isSample: Bool = false,
+        autoStarted: Bool = false
     ) {
         self.id = id
         self.startedAt = startedAt
@@ -114,6 +117,7 @@ struct Trip: Codable, Identifiable, Hashable {
         self.harshAcceleration = harshAcceleration
         self.smoothnessScore = smoothnessScore
         self.isSample = isSample
+        self.autoStarted = autoStarted
     }
 
     // Eski sürüm yedekleriyle uyumluluk için
@@ -134,6 +138,7 @@ struct Trip: Codable, Identifiable, Hashable {
         harshAcceleration = try c.decodeIfPresent(Int.self, forKey: .harshAcceleration) ?? 0
         smoothnessScore = try c.decodeIfPresent(Int.self, forKey: .smoothnessScore) ?? 100
         isSample = try c.decodeIfPresent(Bool.self, forKey: .isSample) ?? false
+        autoStarted = try c.decodeIfPresent(Bool.self, forKey: .autoStarted) ?? (source == .automatic)
     }
 }
 

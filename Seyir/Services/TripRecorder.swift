@@ -22,6 +22,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private let manager = CLLocationManager()
     private var timer: Timer?
     private var pendingStartSource: TripSource?
+    private var pendingStartAutoStarted = false
     private var hasRequestedAlwaysThisSession = false
     private var lastHarshTimestamp = Date.distantPast
     private var lastDraftSavedAt = Date.distantPast
@@ -29,6 +30,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var lastMovementAt: Date?
     private var lastProbeLocation: CLLocation?
     private var lastProbeDate: Date?
+    /// Otomatik başlatma için üst üste doğrulanmış eşik üstü konum sayacı.
+    private var autoStartCandidateCount = 0
+    private var autoStartCandidateLastDate: Date?
     /// Otomatik başlatılan yolculuk bu süre boyunca hareketsiz kalırsa kendiliğinden biter (5 dakika).
     private let autoStopIdleInterval: TimeInterval = 300
     /// Otomatik başlatma eşiği: 20 km/sa.
@@ -83,6 +87,8 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             manager.stopUpdatingLocation()
             lastProbeLocation = nil
             lastProbeDate = nil
+            autoStartCandidateCount = 0
+            autoStartCandidateLastDate = nil
         }
         lastMessage = nil
     }
@@ -109,15 +115,15 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     /// Uygulama içindeki "Yolculuğu Başlat" düğmesi.
     func startManualTrip() {
         guard !isRecording else { return }
-        autoDetectedTrip = false
         startTrip(source: .manual)
     }
 
     /// `seyir://start` Kısayol adresiyle başlatılan yolculuk.
+    /// Kaynak etiketi "Otomatik" kalır ama otomatik sürüş algılaması sayılmaz; bu yüzden
+    /// 5 dakikalık otomatik bitirme kuralına ve taslak kurtarma sonrası otomatik bitirmeye girmez.
     func startTriggeredTrip() {
         guard !isRecording else { return }
-        autoDetectedTrip = false
-        startTrip(source: .automatic)
+        startTrip(source: .automatic, autoStarted: false)
     }
 
     func stopManualTrip() {
@@ -143,7 +149,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     // MARK: Kayıt başlatma / bitirme
 
-    private func startTrip(source: TripSource) {
+    private func startTrip(source: TripSource, autoStarted: Bool = false) {
         AppSettings.registerDefaults()
         guard !isRecording else { return }
         guard CLLocationManager.locationServicesEnabled() else {
@@ -154,6 +160,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let status = manager.authorizationStatus
         if status == .notDetermined {
             pendingStartSource = source
+            pendingStartAutoStarted = autoStarted
             manager.requestWhenInUseAuthorization()
             return
         }
@@ -162,9 +169,12 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             return
         }
 
-        let trip = Trip(startedAt: Date(), source: source)
+        let trip = Trip(startedAt: Date(), source: source, autoStarted: autoStarted)
         activeTrip = trip
         isRecording = true
+        autoDetectedTrip = autoStarted
+        autoStartCandidateCount = 0
+        autoStartCandidateLastDate = nil
         currentSpeedKMH = 0
         lastHarshTimestamp = .distantPast
         lastMovementAt = Date()
@@ -181,20 +191,25 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         }
     }
 
-    private func finishActiveTrip() {
+    private func finishActiveTrip(endedAt overrideEnd: Date? = nil) {
         guard isRecording, var trip = activeTrip else { return }
 
         stopLocationUpdates()
         stopTimer()
 
-        let end = Date()
-        trip.endedAt = end
+        // Otomatik bitişte gerçek bitiş anı son hareket + 5 dk'dır; uygulama geç uyanırsa
+        // aradaki boş zaman yolculuk süresine eklenmez.
+        let end = overrideEnd ?? Date()
+        trip.endedAt = max(trip.startedAt, end)
         trip.smoothnessScore = Self.score(braking: trip.harshBraking, acceleration: trip.harshAcceleration)
         activeTrip = nil
         isRecording = false
         currentSpeedKMH = 0
         pendingStartSource = nil
+        pendingStartAutoStarted = false
         autoDetectedTrip = false
+        autoStartCandidateCount = 0
+        autoStartCandidateLastDate = nil
         lastMovementAt = nil
         clearDraft()
 
@@ -244,12 +259,14 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     /// Otomatik başlatılan yolculuk 5 dakikadır hareketsizse bitirir.
+    /// Bitiş zamanı, geç uyanma durumunda bile son hareket + 5 dakika olarak sınırlanır.
     @discardableResult
     private func finishAutoTripIfIdle() -> Bool {
         guard autoDetectedTrip, AppSettings.autoDetectDrives, isRecording else { return false }
         let lastMove = lastMovementAt ?? Date()
-        guard Date().timeIntervalSince(lastMove) >= autoStopIdleInterval else { return false }
-        finishActiveTrip()
+        let idleEnd = lastMove.addingTimeInterval(autoStopIdleInterval)
+        guard Date() >= idleEnd else { return false }
+        finishActiveTrip(endedAt: idleEnd)
         return true
     }
 
@@ -271,7 +288,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         case .authorizedAlways, .authorizedWhenInUse:
             if let source = pendingStartSource {
                 pendingStartSource = nil
-                if !isRecording { startTrip(source: source) }
+                let autoStarted = pendingStartAutoStarted
+                pendingStartAutoStarted = false
+                if !isRecording { startTrip(source: source, autoStarted: autoStarted) }
             }
             if status == .authorizedWhenInUse, !hasRequestedAlwaysThisSession {
                 hasRequestedAlwaysThisSession = true
@@ -284,6 +303,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             }
         case .denied, .restricted:
             pendingStartSource = nil
+            pendingStartAutoStarted = false
             lastMessage = "Konum izni verilmedi. Yolculuk kaydı için Ayarlar > Seyir > Konum'dan izin verin."
         case .notDetermined:
             break
@@ -424,12 +444,25 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             lastProbeLocation = location
             lastProbeDate = location.timestamp
 
-            guard speedMPS >= autoStartSpeedMPS else { continue }
+            if speedMPS >= autoStartSpeedMPS {
+                // Tek GPS örneğiyle yanlış başlatmayı önlemek için üst üste 2 geçerli ölçüm iste.
+                if let lastCandidate = autoStartCandidateLastDate,
+                   location.timestamp.timeIntervalSince(lastCandidate) >= 0,
+                   location.timestamp.timeIntervalSince(lastCandidate) <= 15 {
+                    autoStartCandidateCount += 1
+                } else {
+                    autoStartCandidateCount = 1
+                }
+                autoStartCandidateLastDate = location.timestamp
+                guard autoStartCandidateCount >= 2 else { continue }
+            } else {
+                autoStartCandidateCount = 0
+                autoStartCandidateLastDate = nil
+                continue
+            }
 
-            autoDetectedTrip = false
-            startTrip(source: .automatic)
+            startTrip(source: .automatic, autoStarted: true)
             if isRecording, activeTrip?.source == .automatic {
-                autoDetectedTrip = true
                 lastMovementAt = Date()
                 lastMessage = nil
             }
@@ -486,7 +519,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             trip.endedAt = nil
             activeTrip = trip
             isRecording = true
-            autoDetectedTrip = (trip.source == .automatic)
+            autoDetectedTrip = trip.autoStarted
             lastMovementAt = Date()
             startLocationUpdates()
             startTimer()

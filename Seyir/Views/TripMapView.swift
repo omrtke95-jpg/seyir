@@ -49,7 +49,7 @@ struct TripMapView: View {
     var body: some View {
         Group {
             if trip.hasRoute {
-                Map(initialPosition: .region(region), interactionModes: interactive ? .all : []) {
+                Map(initialPosition: .region(cachedRegion), interactionModes: interactive ? .all : []) {
                     if showsSpeedColors {
                         ForEach(runs) { run in
                             MapPolyline(coordinates: run.coordinates)
@@ -85,6 +85,8 @@ struct TripMapView: View {
                     }
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
+                .onChange(of: trip.id) { _, _ in refreshCache() }
+                .onChange(of: trip.points.count) { _, _ in refreshCache() }
             } else {
                 ZStack {
                     Theme.bgElevated
@@ -99,6 +101,11 @@ struct TripMapView: View {
                 }
             }
         }
+    }
+
+    private func refreshCache() {
+        cachedRuns = trip.speedRuns()
+        cachedRegion = Self.makeRegion(for: trip)
     }
 
     private func marker(symbol: String, color: Color) -> some View {
