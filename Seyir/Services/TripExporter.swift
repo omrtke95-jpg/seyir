@@ -82,11 +82,11 @@ enum TripExporter {
         for point in trip.points {
             rows.append([
                 Formatters.iso8601(point.timestamp),
-                String(format: "%.6f", point.latitude),
-                String(format: "%.6f", point.longitude),
-                String(format: "%.1f", point.altitude),
-                String(format: "%.1f", point.speedKMH),
-                String(format: "%.1f", point.horizontalAccuracy)
+                trNumber(point.latitude, digits: 6),
+                trNumber(point.longitude, digits: 6),
+                trNumber(point.altitude, digits: 1),
+                trNumber(point.speedKMH, digits: 1),
+                trNumber(point.horizontalAccuracy, digits: 1)
             ].joined(separator: ";"))
         }
         return rows.joined(separator: "\n")
@@ -94,8 +94,18 @@ enum TripExporter {
 
     // MARK: Yardımcılar
 
+    /// Türkçe Excel uyumu için ondalık virgülü kullanır (özet CSV ile aynı biçim).
+    private static func trNumber(_ value: Double, digits: Int) -> String {
+        String(format: "%.\(digits)f", value).replacingOccurrences(of: ".", with: ",")
+    }
+
     private static func csvField(_ value: String) -> String {
-        let cleaned = value.replacingOccurrences(of: "\"", with: "\"\"")
+        var cleaned = value.replacingOccurrences(of: "\"", with: "\"\"")
+        // Formül enjeksiyonu koruması: =, +, -, @ ile başlayan (boşluklardan sonra da) metni etkisizleştir.
+        let probe = cleaned.drop(while: { $0 == " " || $0 == "\t" })
+        if let first = probe.first, "=+-@".contains(first) {
+            cleaned = "'" + cleaned
+        }
         if cleaned.contains(";") || cleaned.contains("\"") || cleaned.contains("\n") {
             return "\"\(cleaned)\""
         }

@@ -6,7 +6,7 @@ Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum tak
 > **Not:** Projenin önceki CarPlay entegrasyonu (şablon arayüzü, CarPlay Tarayıcı, `carplay-maps`
 > yetkisi ve deneysel `SeyirVideo` hedefi) **tamamen kaldırılmıştır**. Uygulama artık yalnızca bir
 > iPhone uygulamasıdır; CarPlay ekranında görünmez ve `com.apple.developer.carplay-*` yetkisi istemez.
-> Otomatik başlatma/durdurma, uygulamadaki **otomatik sürüş algılama** ile yapılır (hız ~18 km/sa üstü).
+> Otomatik başlatma/durdurma, uygulamadaki **otomatik sürüş algılama** ile yapılır (hız 20 km/sa üstü).
 >
 > **Derleme durumu:** `Seyir` hedefi 23 Aralık 2026'da CircleCI'daki macOS M4 Pro koşucusunda
 > **Xcode 16.4** ile imzasız olarak başarıyla derlendi (`Seyir-unsigned.ipa`). Uygulama fiziksel
@@ -17,15 +17,17 @@ Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum tak
 
 ## 1. Özellikler
 
-- **Otomatik sürüş algılama (varsayılan açık):** Kayıt yokken konum, düşük güçle (`kCLLocationAccuracyHundredMeters`,
-  80 m filtre; duraklatma kapalı) izlenir. Hız yaklaşık **18 km/sa** üstüne çıkınca yolculuk
+- **Otomatik sürüş algılama (varsayılan açık):** Kayıt yokken konum, `kCLLocationAccuracyNearestTenMeters`
+  ve **5 m** hareket filtresiyle (duraklatma kapalı) izlenir. Hız **20 km/sa** üstüne çıkınca yolculuk
   otomatik başlar ("Otomatik" kaynağı); otomatik başlayan yolculuk **5 dakika hareketsiz** kalınca kendiliğinden
-  biter. Ayarlar → **Kayıt** bölümünden kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama
-  çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
+  biter. Kayıt sırasında mesafe filtresi kapalıdır; böylece araç durduğunda da konum güncellemeleri gelir ve
+  5 dakikalık sayaç arka planda işler. Ayarlar → **Kayıt** bölümünden kapatılabilir. Konum izni **"Her Zaman"**
+  olmalıdır. Uygulama çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
 - **Manuel kayıt:** "Yolculuğu Başlat" düğmesiyle de başlar; "Yolculuğu Bitir" ile biter. Arka planda
-  konum takibi (`UIBackgroundModes: location`), GPS sıçraması filtresi, 5 saniyede bir taslak kaydı
-  (`active_trip.json`) ve çökme sonrası kurtarma vardır. 50 m'den kısa veya 8 saniyeden kısa yolculuklar
-  kaydedilmez.
+  konum takibi (`UIBackgroundModes: location`), GPS sıçraması filtresi (son kabul edilen noktaya göre
+  ~198 km/sa üstü noktalar atlanır; hız/konum tutarsızlıkları ayıklanır; eski kayıtlardaki GPS hataları
+  açılışta temizlenir), 5 saniyede bir taslak kaydı (`active_trip.json`) ve çökme sonrası kurtarma vardır.
+  50 m'den kısa veya 8 saniyeden kısa yolculuklar kaydedilmez.
 - **Enerji ve yolculuk ücreti (elektrikli araç):** Ayarlar → **Enerji & Maliyet** bölümünde tüketim
   (varsayılan **17 kWh/100 km**) ve elektrik birim fiyatı (**₺/kWh**) girilir. Ücret =
   `mesafe (km) × tüketim / 100 × birim fiyat`. Yolculuk ücreti **geçmiş listesinde** her satırda ve
@@ -153,7 +155,7 @@ Tutarlar bilgilendirme amaçlı tahminlerdir; gerçek tüketim hava, hız, klima
   cihazda/araçta test edilmedi**, App Store'da yayınlanmadı. Cihaza kurulum için Apple imzası gerekir.
 - **CarPlay desteği yoktur:** CarPlay sahnesi, şablon arayüzü, tarayıcı, ilgili yetki ve deneysel
   `SeyirVideo` hedefi kaldırıldı. Uygulama CarPlay ekranında görünmez.
-- **Otomatik sürüş algılama sezgiseldir:** Araç hareketi hız eşiğiyle (~18 km/sa) algılanır; CarPlay veya
+- **Otomatik sürüş algılama sezgiseldir:** Araç hareketi hız eşiğiyle (20 km/sa) algılanır; CarPlay veya
   Bluetooth bağlantısına özel değildir. Otobüs, taksi veya yolcu olarak gidilen araçlarda da başlayabilir;
   uzun trafik molaları (>5 dk) yolculuğu bitirip hareket edince yenisini başlatabilir. Arka plan konum
   takibi pili etkileyebilir. Uygulama çoklu görevden kapatılırsa otomatik algılama durur. Konum izni

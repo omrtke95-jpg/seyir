@@ -138,11 +138,20 @@ struct StatsView: View {
 
     // MARK: Mesafe grafiği
 
+    /// Grafik "Tümü" döneminde de son 12 ayla sınırlıdır; özet kartı tüm zamanları gösterir.
+    private var chartSubtitle: String {
+        switch period {
+        case .week, .month: return "Günlük toplam (km)"
+        case .year: return "Aylık toplam (km) • Son 12 ay"
+        case .all: return "Aylık toplam (km) • Son 12 ay (özet tüm zamanlardır)"
+        }
+    }
+
     private var distanceCard: some View {
         let xCount = buckets.count > 12 ? 6 : min(7, buckets.count)
         let maxKm = max(1, (buckets.map(\.distanceKM).max() ?? 0) * 1.15)
         return VStack(alignment: .leading, spacing: 14) {
-            SectionTitle(title: "Mesafe Grafiği", subtitle: period == .week || period == .month ? "Günlük toplam (km)" : "Aylık toplam (km)")
+            SectionTitle(title: "Mesafe Grafiği", subtitle: chartSubtitle)
 
             Chart(buckets) { bucket in
                 BarMark(

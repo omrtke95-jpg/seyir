@@ -31,8 +31,8 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var lastProbeDate: Date?
     /// Otomatik başlatılan yolculuk bu süre boyunca hareketsiz kalırsa kendiliğinden biter (5 dakika).
     private let autoStopIdleInterval: TimeInterval = 300
-    /// Otomatik başlatma eşiği: yaklaşık 18 km/sa.
-    private let autoStartSpeedMPS: Double = 5.0
+    /// Otomatik başlatma eşiği: 20 km/sa.
+    private let autoStartSpeedMPS: Double = 20.0 / 3.6
 
     private let draftURL: URL
     private let draftQueue = DispatchQueue(label: "com.omer.seyir.draft", qos: .utility)
@@ -87,12 +87,14 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         lastMessage = nil
     }
 
-    /// Kayıt yokken düşük güçlü konum takibi: hız ~18 km/sa üstüne çıkınca kayıt otomatik başlar.
+    /// Kayıt yokken düşük güçlü konum takibi: hız 20 km/sa üstüne çıkınca kayıt otomatik başlar.
     private func startIdleMonitoringIfNeeded() {
         guard AppSettings.autoDetectDrives, !isRecording, isAuthorized else { return }
         manager.stopUpdatingLocation()
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-        manager.distanceFilter = 80
+        // 100 m / 80 m filtre çok kaba kalıyordu; ilk hareket güncellemesi 30-40 km/sa'te geliyordu.
+        // 10 m doğruluk ve 5 m filtre ile araç 20 km/sa'e ulaştığı anda algılanır.
+        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        manager.distanceFilter = 5
         manager.activityType = .otherNavigation
         // Duraklatma kapalı: iOS park hâlindeyken güncellemeleri duraklatırsa hareket başladığında
         // uygulama açılana kadar kayıt başlamayabiliyor.
@@ -212,7 +214,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     private func startLocationUpdates() {
         manager.desiredAccuracy = kCLLocationAccuracyBest
-        manager.distanceFilter = AppSettings.distanceFilter
+        // Kayıt sırasında mesafe filtresi kapalı: araç durduğunda da güncellemeler gelsin,
+        // böylece 5 dakikalık hareketsizlik sayacı arka planda işleyebilsin.
+        manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
         manager.pausesLocationUpdatesAutomatically = false
         manager.allowsBackgroundLocationUpdates = true
@@ -239,15 +243,19 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         timer = nil
     }
 
+    /// Otomatik başlatılan yolculuk 5 dakikadır hareketsizse bitirir.
+    @discardableResult
+    private func finishAutoTripIfIdle() -> Bool {
+        guard autoDetectedTrip, AppSettings.autoDetectDrives, isRecording else { return false }
+        let lastMove = lastMovementAt ?? Date()
+        guard Date().timeIntervalSince(lastMove) >= autoStopIdleInterval else { return false }
+        finishActiveTrip()
+        return true
+    }
+
     private func timerFired() {
         tick = Date()
-        if autoDetectedTrip, AppSettings.autoDetectDrives, isRecording {
-            let lastMove = lastMovementAt ?? Date()
-            if Date().timeIntervalSince(lastMove) >= autoStopIdleInterval {
-                finishActiveTrip()
-                return
-            }
-        }
+        if finishAutoTripIfIdle() { return }
         if isRecording, Date().timeIntervalSince(lastDraftSavedAt) >= 5 {
             saveDraft()
         }
@@ -292,6 +300,10 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             return
         }
 
+        // Konum güncellemeleri arka planda da akmaya devam ettiği için hareketsizlik
+        // sayacını burada da kontrol et; ana RunLoop zamanlayıcısı gecikse bile yolculuk biter.
+        if finishAutoTripIfIdle() { return }
+
         var updated = false
         var latestSpeedKMH = currentSpeedKMH
 
@@ -303,43 +315,52 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             guard accuracy >= 0, accuracy <= 65 else { continue }
             if let last = trip.points.last, timestamp <= last.timestamp { continue }
 
-            var speedMPS = max(0, location.speed)
+            var speedMPS = location.speed
+            if !speedMPS.isFinite || speedMPS < 0 { speedMPS = -1 }
 
             if let last = trip.points.last {
                 let dt = timestamp.timeIntervalSince(last.timestamp)
                 let segment = location.distance(from: last.location)
+                guard dt > 0 else { continue }
+                let impliedSpeed = segment / dt
 
-                if dt > 0 {
-                    let impliedSpeed = segment / dt
-                    // GPS sıçraması (ışınlanma) ise bu noktayı tamamen atla.
-                    if impliedSpeed > 85 { continue }
+                // GPS sıçraması (ışınlanma) ise bu noktayı tamamen atla.
+                if impliedSpeed > Trip.maxPlausibleSpeedMPS { continue }
 
-                    // Mesafe: düşük doğruluklu veya mikro kaymaları sayma.
-                    if accuracy <= 50, segment >= 1.5 || dt >= 4 {
-                        trip.distanceMeters += segment
-                    }
+                // Hız ölçümü yoksa veya makul değilse mesafe/zamandan türet.
+                if speedMPS < 0 || speedMPS > Trip.maxPlausibleSpeedMPS {
+                    speedMPS = min(impliedSpeed, Trip.maxPlausibleSpeedMPS)
+                } else if dt >= 0.8, speedMPS > impliedSpeed * 1.8 + 8.0, impliedSpeed < 40 {
+                    // Koordinat ilerlemesiyle çelişen tek noktalık hız sıçramasında türetilen hızı kullan.
+                    speedMPS = impliedSpeed
+                }
+                speedMPS = max(0, min(speedMPS, Trip.maxPlausibleSpeedMPS))
 
-                    // Hız ölçümü yoksa mesafe/zamandan türet.
-                    if speedMPS < 0.5, dt > 0.5, impliedSpeed < 80 {
-                        speedMPS = impliedSpeed
-                    }
+                // Mesafe: düşük doğruluklu veya mikro kaymaları sayma.
+                if accuracy <= 50, (segment >= 1.5 || dt >= 4) {
+                    trip.distanceMeters += segment
+                }
 
-                    // Sert fren / sert ivmelenme analizi (4 saniye debounce).
-                    if dt >= 0.3, dt <= 6, timestamp.timeIntervalSince(lastHarshTimestamp) > 4 {
-                        let acceleration = (speedMPS - last.speedMPS) / dt
-                        if acceleration <= -3.2, last.speedMPS > 8.0 {
-                            trip.harshBraking += 1
-                            lastHarshTimestamp = timestamp
-                        } else if acceleration >= 3.2, speedMPS > 3.0 {
-                            trip.harshAcceleration += 1
-                            lastHarshTimestamp = timestamp
-                        }
+                // Sert fren / sert ivmelenme analizi (4 saniye debounce).
+                if dt >= 0.3, dt <= 6, timestamp.timeIntervalSince(lastHarshTimestamp) > 4 {
+                    let acceleration = (speedMPS - last.speedMPS) / dt
+                    if acceleration <= -3.2, last.speedMPS > 8.0 {
+                        trip.harshBraking += 1
+                        lastHarshTimestamp = timestamp
+                    } else if acceleration >= 3.2, speedMPS > 3.0 {
+                        trip.harshAcceleration += 1
+                        lastHarshTimestamp = timestamp
                     }
                 }
 
-                if speedMPS > trip.maxSpeedMPS, speedMPS <= 75 {
+                if speedMPS > trip.maxSpeedMPS {
                     trip.maxSpeedMPS = speedMPS
                 }
+            } else {
+                // İlk nokta: hız yoksa 0 kabul et; makul olmayan hız/konumla başlamayı reddet.
+                if speedMPS > Trip.maxPlausibleSpeedMPS { continue }
+                if speedMPS < 0 { speedMPS = 0 }
+                if speedMPS > trip.maxSpeedMPS { trip.maxSpeedMPS = speedMPS }
             }
 
             let point = TripPoint(
@@ -371,35 +392,48 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         }
     }
 
-    /// Kayıt yokken gelen konumlara göre sürüş başladı mı diye bakar (~18 km/sa eşiği).
+    /// Kayıt yokken gelen konumlara göre sürüş başladı mı diye bakar (20 km/sa eşiği).
     private func evaluateAutoStart(from locations: [CLLocation]) {
         guard AppSettings.autoDetectDrives, !isRecording else { return }
 
         let fresh = locations.filter { location in
             let age = -location.timestamp.timeIntervalSinceNow
-            return age >= -5 && age <= 30 && location.horizontalAccuracy >= 0 && location.horizontalAccuracy <= 100
+            return age >= -5 && age <= 30 && location.horizontalAccuracy >= 0 && location.horizontalAccuracy <= 60
         }
-        guard let location = fresh.last else { return }
+        guard !fresh.isEmpty else { return }
 
-        var speedMPS = location.speed
-        if speedMPS < 0, let previous = lastProbeLocation, let previousDate = lastProbeDate {
-            let dt = location.timestamp.timeIntervalSince(previousDate)
-            if dt >= 3, dt <= 300 {
-                speedMPS = location.distance(from: previous) / dt
+        for location in fresh {
+            var speedMPS = location.speed
+            if !speedMPS.isFinite || speedMPS < 0 { speedMPS = -1 }
+
+            if let previous = lastProbeLocation, let previousDate = lastProbeDate {
+                let dt = location.timestamp.timeIntervalSince(previousDate)
+                if dt >= 1, dt <= 300 {
+                    let implied = location.distance(from: previous) / dt
+                    if speedMPS < 0 {
+                        speedMPS = implied
+                    } else if speedMPS < 1.0, implied >= 1.0 {
+                        speedMPS = implied
+                    } else if speedMPS > Trip.maxPlausibleSpeedMPS {
+                        speedMPS = implied
+                    }
+                }
             }
-        }
 
-        lastProbeLocation = location
-        lastProbeDate = location.timestamp
+            guard speedMPS >= 0, speedMPS <= Trip.maxPlausibleSpeedMPS else { continue }
+            lastProbeLocation = location
+            lastProbeDate = location.timestamp
 
-        guard speedMPS >= autoStartSpeedMPS else { return }
+            guard speedMPS >= autoStartSpeedMPS else { continue }
 
-        autoDetectedTrip = false
-        startTrip(source: .automatic)
-        if isRecording, activeTrip?.source == .automatic {
-            autoDetectedTrip = true
-            lastMovementAt = Date()
-            lastMessage = nil
+            autoDetectedTrip = false
+            startTrip(source: .automatic)
+            if isRecording, activeTrip?.source == .automatic {
+                autoDetectedTrip = true
+                lastMovementAt = Date()
+                lastMessage = nil
+            }
+            return
         }
     }
 

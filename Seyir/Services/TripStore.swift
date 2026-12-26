@@ -90,7 +90,12 @@ final class TripStore: ObservableObject {
         }
         let decoder = JSONDecoder()
         if let decoded = try? decoder.decode([Trip].self, from: data) {
-            trips = decoded.sorted { $0.startedAt > $1.startedAt }
+            let sanitized = decoded.map { $0.sanitizedForGPSOutliers() }
+            trips = sanitized.sorted { $0.startedAt > $1.startedAt }
+            // Eski sürümlerden kalan GPS sıçramalı kayıtları (ör. 262 km/sa) bir kez temizleyip kaydet.
+            if sanitized != decoded {
+                save()
+            }
         } else {
             trips = []
         }

@@ -9,9 +9,22 @@ struct TripMapView: View {
     var showsSpeedColors: Bool = true
     var interactive: Bool = true
 
-    private var runs: [SpeedRun] { trip.speedRuns() }
+    // Rota hesapları body'nin her yenilenmesinde (ör. oynatma sırasında) tekrarlanmasın diye bir kez üretilir.
+    @State private var cachedRuns: [SpeedRun]
+    @State private var cachedRegion: MKCoordinateRegion
 
-    private var region: MKCoordinateRegion {
+    init(trip: Trip, replayIndex: Int? = nil, showsSpeedColors: Bool = true, interactive: Bool = true) {
+        self.trip = trip
+        self.replayIndex = replayIndex
+        self.showsSpeedColors = showsSpeedColors
+        self.interactive = interactive
+        _cachedRuns = State(initialValue: trip.speedRuns())
+        _cachedRegion = State(initialValue: Self.makeRegion(for: trip))
+    }
+
+    private var runs: [SpeedRun] { cachedRuns }
+
+    private static func makeRegion(for trip: Trip) -> MKCoordinateRegion {
         let coords = trip.coordinates
         guard let first = coords.first else {
             return MKCoordinateRegion(

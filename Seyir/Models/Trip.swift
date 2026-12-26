@@ -156,6 +156,81 @@ extension Trip {
 
     var maxSpeedKMH: Double { max(0, maxSpeedMPS) * 3.6 }
 
+    /// GPS sıçramalarını ayıklamak için makul üst hız (~198 km/sa).
+    static let maxPlausibleSpeedMPS: Double = 55.0
+
+    /// Eski kayıtlardaki GPS sıçramalarını (ör. 262 km/sa) temizler; mesafe, maksimum hız,
+    /// sert sürüş sayıları ve puanı kalan geçerli noktalardan yeniden hesaplar.
+    func sanitizedForGPSOutliers() -> Trip {
+        var kept: [TripPoint] = []
+        var removedAny = false
+
+        for point in points {
+            if let last = kept.last {
+                let dt = point.timestamp.timeIntervalSince(last.timestamp)
+                if dt <= 0 {
+                    removedAny = true
+                    continue
+                }
+                let impliedSpeed = point.location.distance(from: last.location) / dt
+                if impliedSpeed > Self.maxPlausibleSpeedMPS {
+                    removedAny = true
+                    continue
+                }
+            }
+            kept.append(point)
+        }
+
+        let hasInvalidPointSpeed = points.contains { !$0.speedMPS.isFinite || $0.speedMPS > Self.maxPlausibleSpeedMPS }
+        let hasImplausibleSpeed = hasInvalidPointSpeed || maxSpeedMPS > Self.maxPlausibleSpeedMPS
+        guard removedAny || hasImplausibleSpeed else { return self }
+
+        var trip = self
+        trip.points = kept
+
+        var distance = 0.0
+        var maxSpeed = 0.0
+        var braking = 0
+        var acceleration = 0
+        var lastHarsh = Date.distantPast
+
+        for (index, point) in kept.enumerated() {
+            let speed = point.speedMPS.isFinite ? max(0, min(point.speedMPS, Self.maxPlausibleSpeedMPS)) : 0
+            if speed > maxSpeed { maxSpeed = speed }
+            guard index > 0 else { continue }
+
+            let previous = kept[index - 1]
+            let dt = point.timestamp.timeIntervalSince(previous.timestamp)
+            guard dt > 0 else { continue }
+            let segment = point.location.distance(from: previous.location)
+
+            if point.horizontalAccuracy <= 50, (segment >= 1.5 || dt >= 4) {
+                distance += segment
+            }
+
+            if dt >= 0.3, dt <= 6, point.timestamp.timeIntervalSince(lastHarsh) > 4 {
+                let previousSpeed = previous.speedMPS.isFinite
+                    ? max(0, min(previous.speedMPS, Self.maxPlausibleSpeedMPS))
+                    : 0
+                let accel = (speed - previousSpeed) / dt
+                if accel <= -3.2, previousSpeed > 8.0 {
+                    braking += 1
+                    lastHarsh = point.timestamp
+                } else if accel >= 3.2, speed > 3.0 {
+                    acceleration += 1
+                    lastHarsh = point.timestamp
+                }
+            }
+        }
+
+        trip.distanceMeters = distance
+        trip.maxSpeedMPS = maxSpeed
+        trip.harshBraking = braking
+        trip.harshAcceleration = acceleration
+        trip.smoothnessScore = max(40, min(100, 100 - braking * 7 - acceleration * 4))
+        return trip
+    }
+
     /// Hızın 1 m/s üzerinde olduğu süre.
     var movingDuration: TimeInterval {
         guard points.count > 1 else { return 0 }

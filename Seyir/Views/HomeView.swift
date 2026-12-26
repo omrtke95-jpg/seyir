@@ -206,7 +206,7 @@ struct HomeView: View {
             return "Otomatik sürüş algılama uygulama arka plandayken de çalışmalı. Ayarlar → Gizlilik ve Güvenlik → Konum Hizmetleri → Seyir → 'Her Zaman' seç. Aksi hâlde kayıt ancak uygulamayı açtığında başlar."
         }
         if autoDetectDrives {
-            return "Araç yaklaşık 18 km/sa üzerine çıkınca kayıt otomatik başlar; 5 dakika hareketsiz kalınca kendiliğinden biter. Dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
+            return "Araç yaklaşık 20 km/sa üzerine çıkınca kayıt otomatik başlar; 5 dakika hareketsiz kalınca kendiliğinden biter. Otomatik algılama için uygulamayı arka planda kapatmadan bırak; dilersen aşağıdaki düğmeyle elle de başlatabilirsin."
         }
         return "Aşağıdaki düğmeyle kaydı başlatın. İsterseniz Ayarlar'dan otomatik sürüş algılamayı açabilirsiniz."
     }

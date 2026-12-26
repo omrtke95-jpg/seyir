@@ -89,7 +89,7 @@ enum SampleTrips {
                 timestamp: timestamp,
                 speedMPS: speedKMH / 3.6,
                 horizontalAccuracy: 5,
-                course: (template.bearing + 180).truncatingRemainder(dividingBy: 360)
+                course: template.bearing.truncatingRemainder(dividingBy: 360)
             )
 
             if let previous = points.last {

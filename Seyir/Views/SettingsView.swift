@@ -167,7 +167,7 @@ struct SettingsView: View {
                 SettingsRow(
                     icon: "location.circle.fill",
                     title: "Otomatik sürüş algılama",
-                    subtitle: "Araç ~18 km/sa üstüne çıkınca kaydı başlatır, 5 dk hareketsiz kalınca bitirir",
+                    subtitle: "Araç ~20 km/sa üstüne çıkınca kaydı başlatır, 5 dk hareketsiz kalınca bitirir",
                     tint: Theme.accent
                 )
             }

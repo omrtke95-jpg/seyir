@@ -23,7 +23,7 @@ enum AppSettings {
         ])
     }
 
-    /// Araç hareket edince (~18 km/sa üstü) yolculuğu otomatik başlatma.
+    /// Araç hareket edince (20 km/sa üstü) yolculuğu otomatik başlatma.
     static var autoDetectDrives: Bool {
         UserDefaults.standard.bool(forKey: SettingsKeys.autoDetectDrives)
     }
