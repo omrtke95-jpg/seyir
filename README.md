@@ -8,9 +8,9 @@ Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum tak
 > iPhone uygulamasıdır; CarPlay ekranında görünmez ve `com.apple.developer.carplay-*` yetkisi istemez.
 > Otomatik başlatma/durdurma, uygulamadaki **otomatik sürüş algılama** ile yapılır (hız 20 km/sa üstü).
 >
-> **Derleme durumu:** `Seyir` 1.2.2 hedefi 26 Aralık 2026'da CircleCI'daki macOS M4 Pro koşucusunda
-> **Xcode 16.4** ile imzasız olarak başarıyla derlendi (CircleCI build #12, `Seyir-unsigned.ipa`).
-> Uygulama fiziksel iPhone'da Sideloadly ile kurulup açılışı doğrulandı; App Store'a yüklenmedi.
+> **Derleme durumu:** `Seyir` 1.2.4 hedefi 28 Aralık 2026'da CircleCI'daki macOS M4 Pro koşucusunda
+> **Xcode 16.4** ile imzasız olarak başarıyla derlendi (CircleCI build #15, `Seyir-unsigned.ipa`).
+> Uygulama fiziksel iPhone'da Sideloadly ile kuruldu; App Store'a yüklenmedi.
 > Cihaza kurmak için kendi Apple geliştirici hesabınızla imzalamanız gerekir.
 
 ---
@@ -155,7 +155,7 @@ Tutarlar bilgilendirme amaçlı tahminlerdir; gerçek tüketim hava, hız, klima
 
 ## 6. Bilinen Sınırlamalar
 
-- Kod Windows'ta yazıldı; derleme CircleCI'da Xcode 16.4 ile doğrulandı (26 Aralık 2026). **Fiziksel
+- Kod Windows'ta yazıldı; derleme CircleCI'da Xcode 16.4 ile doğrulandı (28 Aralık 2026). **Fiziksel
   cihazda/araçta test edilmedi**, App Store'da yayınlanmadı. Cihaza kurulum için Apple imzası gerekir.
 - **CarPlay desteği yoktur:** CarPlay sahnesi, şablon arayüzü, tarayıcı, ilgili yetki ve deneysel
   `SeyirVideo` hedefi kaldırıldı. Uygulama CarPlay ekranında görünmez.
