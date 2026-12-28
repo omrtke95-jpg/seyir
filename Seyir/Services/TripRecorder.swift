@@ -206,6 +206,9 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         startLocationUpdates()
         startTimer()
         saveDraft()
+        if autoStarted {
+            NotificationManager.shared.notifyTripStarted(trip)
+        }
 
         if status == .authorizedWhenInUse, !hasRequestedAlwaysThisSession {
             hasRequestedAlwaysThisSession = true

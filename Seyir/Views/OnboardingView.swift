@@ -229,11 +229,11 @@ struct OnboardingView: View {
     private var notificationDescription: String {
         switch notificationStatus {
         case .authorized, .provisional, .ephemeral:
-            return "Yolculuk bittiğinde özet bildirimi alacaksınız."
+            return "Yolculuk başlayınca ve bittiğinde bildirim alacaksınız."
         case .denied:
             return "Bildirim izni kapalı. Ayarlar'dan açabilirsiniz."
         default:
-            return "Yolculuk bittiğinde özet bildirimi gönderilir; bildirime dokununca özet açılır."
+            return "Yolculuk başlayınca ve bittiğinde bildirim gönderilir; bitiş bildirimine dokununca özet açılır."
         }
     }
 

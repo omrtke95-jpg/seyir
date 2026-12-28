@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(SettingsKeys.autoDetectDrives) private var autoDetectDrives = true
+    @AppStorage(SettingsKeys.notifyOnTripStart) private var notifyOnTripStart = true
     @AppStorage(SettingsKeys.energyConsumptionPer100) private var energyConsumption = 17.0
     @AppStorage(SettingsKeys.energyUnitPrice) private var energyUnitPrice = 0.0
     @AppStorage(SettingsKeys.notifyOnTripEnd) private var notifyOnTripEnd = true
@@ -175,6 +176,16 @@ struct SettingsView: View {
             .onChange(of: autoDetectDrives) { _, newValue in
                 recorder.setAutoDetection(enabled: newValue)
             }
+
+            Toggle(isOn: $notifyOnTripStart) {
+                SettingsRow(
+                    icon: "bell.fill",
+                    title: "Başlangıç bildirimi",
+                    subtitle: "Otomatik algılama yolculuk başlatınca haber verir",
+                    tint: Theme.accent
+                )
+            }
+            .tint(Theme.accent)
 
             divider
 
@@ -364,11 +375,11 @@ struct SettingsView: View {
     private var notificationDescription: String {
         switch notificationStatus {
         case .authorized, .provisional, .ephemeral:
-            return "Yolculuk bittiğinde özet bildirimi gönderilir."
+            return "Yolculuk başlayınca ve bittiğinde bildirim gönderilir."
         case .denied:
             return "Bildirim izni kapalı. Ayarlar'dan açabilirsiniz."
         default:
-            return "Yolculuk bittiğinde haber vermemiz için bildirim izni verin."
+            return "Başlangıç ve bitiş bildirimleri için bildirim izni verin."
         }
     }
 

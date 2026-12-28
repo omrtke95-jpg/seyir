@@ -35,8 +35,9 @@ Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum tak
   (varsayılan **17 kWh/100 km**) ve elektrik birim fiyatı (**₺/kWh**) girilir. Ücret =
   `mesafe (km) × tüketim / 100 × birim fiyat`. Yolculuk ücreti **geçmiş listesinde** her satırda ve
   yolculuk özetinde gösterilir. Birim fiyat 0 iken ücret etiketi gizlenir.
-- **Tıklanabilir bildirim:** Yolculuk bitince "Yolculuk tamamlandı" bildirimi gelir; dokununca o
-  yolculuğun özeti açılır (`SEYIR_TRIP_FINISHED`, `tripID`).
+- **Tıklanabilir bildirim:** Otomatik algılama yolculuk başlatınca "Yolculuk başladı" bildirimi gelir
+  (`SEYIR_TRIP_STARTED`; Ayarlar → Başlangıç bildirimi). Yolculuk bitince "Yolculuk tamamlandı"
+  bildirimi gelir; dokununca o yolculuğun özeti açılır (`SEYIR_TRIP_FINISHED`, `tripID`).
 - **Yolculuk özeti:** Hız renkli rota haritası (MapKit/SwiftUI), başlangıç/bitiş işaretleri,
   rota oynatma, mesafe, süre, ortalama/en yüksek/hareketli ortalama hız, sürüş pürüzsüzlük puanı,
   sert fren ve sert ivmelenme sayısı, hız profili, not, favori, GPX/CSV/JSON dışa aktarma.

@@ -2,6 +2,7 @@ import Foundation
 
 enum SettingsKeys {
     static let autoDetectDrives = "settings.autoDetectDrives"
+    static let notifyOnTripStart = "settings.notifyOnTripStart"
     static let energyConsumptionPer100 = "settings.energyConsumptionPer100"
     static let energyUnitPrice = "settings.energyUnitPrice"
     static let notifyOnTripEnd = "settings.notifyOnTripEnd"
@@ -14,6 +15,7 @@ enum AppSettings {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             SettingsKeys.autoDetectDrives: true,
+            SettingsKeys.notifyOnTripStart: true,
             SettingsKeys.energyConsumptionPer100: 17.0,
             SettingsKeys.energyUnitPrice: 0.0,
             SettingsKeys.notifyOnTripEnd: true,
@@ -47,6 +49,10 @@ enum AppSettings {
     /// Mesafeye göre tahmini yolculuk ücreti (TL).
     static func energyCost(distanceMeters: Double) -> Double {
         energyKWh(distanceMeters: distanceMeters) * energyUnitPrice
+    }
+
+    static var notifyOnTripStart: Bool {
+        UserDefaults.standard.bool(forKey: SettingsKeys.notifyOnTripStart)
     }
 
     static var notifyOnTripEnd: Bool {
