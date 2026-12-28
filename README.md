@@ -21,8 +21,11 @@ Seyir; iPhone'da (iOS 17+) çalışan, yolculuklarınızı arka planda konum tak
   ve **5 m** hareket filtresiyle (duraklatma kapalı) izlenir. Hız **20 km/sa** üstüne çıkınca yolculuk
   otomatik başlar ("Otomatik" kaynağı); otomatik başlayan yolculuk **5 dakika hareketsiz** kalınca kendiliğinden
   biter. Kayıt sırasında mesafe filtresi kapalıdır; böylece araç durduğunda da konum güncellemeleri gelir ve
-  5 dakikalık sayaç arka planda işler. Ayarlar → **Kayıt** bölümünden kapatılabilir. Konum izni **"Her Zaman"**
-  olmalıdır. Uygulama çoklu görevden elle kapatılırsa iOS arka plan konum güncellemelerini durdurur.
+  5 dakikalık sayaç arka planda işler. Uygulama sabit park hâlindeyken sistem tarafından askıya alınır veya
+  sonlandırılırsa önemli konum değişikliği izlemesi (hücre kulesi/Wi-Fi değişimi, ~500 m hareket) uygulamayı
+  arka planda yeniden uyandırır; `AppDelegate` izlemeyi sahne oluşmadan kurar. Ayarlar → **Kayıt** bölümünden
+  kapatılabilir. Konum izni **"Her Zaman"** olmalıdır. Uygulama çoklu görevden elle kapatılırsa iOS arka plan
+  konum güncellemelerini durdurur.
 - **Manuel kayıt:** "Yolculuğu Başlat" düğmesiyle de başlar; "Yolculuğu Bitir" ile biter. Arka planda
   konum takibi (`UIBackgroundModes: location`), GPS sıçraması filtresi (son kabul edilen noktaya göre
   ~198 km/sa üstü noktalar atlanır; hız/konum tutarsızlıkları ayıklanır; eski kayıtlardaki GPS hataları

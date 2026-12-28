@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         AppSettings.registerDefaults()
+        // Arka planda konum/önemli değişiklik nedeniyle başlatıldığında SwiftUI sahnesi
+        // oluşmadan önce izlemeyi kurmak için burada başlat.
+        _ = TripRecorder.shared
         UNUserNotificationCenter.current().delegate = self
         configureAppearance()
         return true

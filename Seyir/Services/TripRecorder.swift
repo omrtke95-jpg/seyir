@@ -85,6 +85,7 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             }
         } else if !isRecording {
             manager.stopUpdatingLocation()
+            manager.stopMonitoringSignificantLocationChanges()
             lastProbeLocation = nil
             lastProbeDate = nil
             autoStartCandidateCount = 0
@@ -107,6 +108,27 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         manager.pausesLocationUpdatesAutomatically = false
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = false
+        manager.startUpdatingLocation()
+        // Sistem uygulamayı askıya alır veya sonlandırırsa bile önemli konum değişikliği
+        // (hücre kulesi/Wi-Fi değişimi, ~500 m hareket) uygulamayı arka planda uyandırır.
+        // Aksi halde sabit park hâlindeyken uygulama öldürülürse sürüş hiç algılanmaz.
+        if manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringSignificantLocationChanges()
+        }
+    }
+
+    /// Askıya alınmış/uyandırılmış uygulamada boşta izlemeyi yeniden etkinleştirir.
+    private func ensureIdleMonitoringActive() {
+        guard AppSettings.autoDetectDrives, !isRecording, isAuthorized else { return }
+        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        manager.distanceFilter = 5
+        manager.activityType = .otherNavigation
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.allowsBackgroundLocationUpdates = true
+        manager.showsBackgroundLocationIndicator = false
+        if manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringSignificantLocationChanges()
+        }
         manager.startUpdatingLocation()
     }
 
@@ -237,6 +259,10 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
         manager.startUpdatingLocation()
+        // Kayıt sırasında sistem uygulamayı sonlandırırsa bile hareketle yeniden uyanabilmesi için.
+        if manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringSignificantLocationChanges()
+        }
     }
 
     private func stopLocationUpdates() {
@@ -415,6 +441,19 @@ final class TripRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     /// Kayıt yokken gelen konumlara göre sürüş başladı mı diye bakar (20 km/sa eşiği).
     private func evaluateAutoStart(from locations: [CLLocation]) {
         guard AppSettings.autoDetectDrives, !isRecording else { return }
+
+        // Sistem tarafından askıya alınıp önemli konum değişikliğiyle uyandırıldıysak
+        // (uzun aradan sonra kaba doğruluklu konum) hassas takibi yeniden başlat.
+        let cameFromBackground: Bool
+        if let lastArrival = lastProbeDate {
+            cameFromBackground = Date().timeIntervalSince(lastArrival) > 60
+        } else {
+            cameFromBackground = true
+        }
+        let hasCoarseLocation = locations.contains { $0.horizontalAccuracy > 60 }
+        if cameFromBackground || hasCoarseLocation {
+            ensureIdleMonitoringActive()
+        }
 
         let fresh = locations.filter { location in
             let age = -location.timestamp.timeIntervalSinceNow

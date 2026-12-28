@@ -18,7 +18,7 @@ TARGET = {
     "bundle_id": "com.omer.seyir",
     "info": "Config/Info.plist",
     "deployment": "17.0",
-    "marketing": "1.2.2",
+    "marketing": "1.2.3",
 }
 
 _ids = {}
